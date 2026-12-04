@@ -302,27 +302,72 @@ class SSLP_Test_Shortcode extends SSLP_UnitTestCase {
 	}
 
 	/**
-	 * Current behavior: an id that isn't a staff member is ignored, so everyone is listed.
-	 *
 	 * @dataProvider data_ids_that_are_not_staff_members
 	 *
 	 * @param string $id_type Kind of ID.
 	 */
-	public function test_id_attribute_that_is_not_a_staff_member_lists_everyone( $id_type ) {
-		$this->use_tag_template( '[staff-name]' );
+	public function test_id_attribute_that_is_not_a_staff_member_lists_nobody( $id_type ) {
 		$this->create_staff_member( array( 'name' => 'Jane', 'menu_order' => 1 ) );
 		$this->create_staff_member( array( 'name' => 'Sean', 'menu_order' => 2 ) );
 
-		$id = 'post' === $id_type ? self::factory()->post->create() : 999999;
+		switch ( $id_type ) {
+			case 'post':
+				$id = self::factory()->post->create();
+				break;
+			case 'page':
+				$id = self::factory()->post->create( array( 'post_type' => 'page' ) );
+				break;
+			case 'missing':
+				$id = 999999;
+				break;
+			default:
+				$id = $id_type;
+		}
 
-		$this->assertSame( array( 'Jane', 'Sean' ), $this->tag_values( $this->render_list( 'id="' . $id . '"' ) ) );
+		$this->assertSame( '', $this->render_list( 'id="' . $id . '"' ) );
 	}
 
 	public function data_ids_that_are_not_staff_members() {
 		return array(
 			'a regular post' => array( 'post' ),
+			'a page'         => array( 'page' ),
 			'no such post'   => array( 'missing' ),
+			'zero'           => array( '0' ),
+			'negative'       => array( '-5' ),
+			'not a number'   => array( 'abc' ),
 		);
+	}
+
+	public function test_id_attribute_that_is_not_a_staff_member_outputs_only_the_inline_css() {
+		update_option( '_staff_listing_write_external_css', 'no' );
+		$this->set_css( '.x {}' );
+		$this->create_staff_member( array( 'name' => 'Jane' ) );
+
+		$this->assertSame( '<style>.x {}</style>', $this->render_shortcode( 'id="999999"' ) );
+	}
+
+	public function test_empty_id_attribute_lists_everyone() {
+		$this->use_tag_template( '[staff-name]' );
+		$this->create_staff_member( array( 'name' => 'Jane', 'menu_order' => 1 ) );
+		$this->create_staff_member( array( 'name' => 'Sean', 'menu_order' => 2 ) );
+
+		$this->assertSame( array( 'Jane', 'Sean' ), $this->tag_values( $this->render_list( 'id=""' ) ) );
+	}
+
+	public function test_query_args_for_an_id_that_is_not_a_number() {
+		$seen = null;
+		add_filter(
+			'sslp_query_args',
+			function ( $args ) use ( &$seen ) {
+				$seen = $args;
+				return $args;
+			}
+		);
+
+		$this->render_list( 'id="abc"' );
+
+		$this->assertSame( array( 0 ), $seen['post__in'] );
+		$this->assertArrayNotHasKey( 'p', $seen );
 	}
 
 	public function test_id_attribute_overrides_the_group_attribute() {

@@ -48,6 +48,7 @@ Alright, here's a few things to try:
 == Changelog ==
 
 = Unreleased =
+- FIXED: `[simple-staff-list id="…"]` with an ID that isn't a published staff member now shows no one. It used to show every staff member.
 - FIXED: The Options page shows the right staff members URL. It showed the site address twice, as in http://example.com/http://staff-members/.
 
 = 2.2.7 =
