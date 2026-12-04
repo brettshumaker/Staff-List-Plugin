@@ -84,6 +84,8 @@ class SSLP_Test_Structure extends SSLP_UnitTestCase {
 		$this->assertSame( '', SimpleStaffList\Autoloader::file_for( 'Simple_Staff_List_Admin' ) );
 		$this->assertSame( '', SimpleStaffList\Autoloader::file_for( 'SimpleStaffListExtra\Plugin' ) );
 		$this->assertSame( '', SimpleStaffList\Autoloader::file_for( 'Other\SimpleStaffList\Plugin' ) );
+		$this->assertSame( '', SimpleStaffList\Autoloader::file_for( 'SimpleStaffList\..\..\uninstall' ) );
+		$this->assertSame( '', SimpleStaffList\Autoloader::file_for( 'SimpleStaffList/../uninstall' ) );
 	}
 
 	public function test_autoloader_skips_missing_classes_quietly() {

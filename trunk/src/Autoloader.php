@@ -67,7 +67,8 @@ class Autoloader {
 	public static function file_for( $class_name ) {
 		$class_name = ltrim( $class_name, '\\' );
 
-		if ( 0 !== strpos( $class_name, self::PREFIX ) ) {
+		// Only plain class names, so a name can never add path segments.
+		if ( ! preg_match( '/^[A-Za-z0-9_\\\\]+$/', $class_name ) || 0 !== strpos( $class_name, self::PREFIX ) ) {
 			return '';
 		}
 
