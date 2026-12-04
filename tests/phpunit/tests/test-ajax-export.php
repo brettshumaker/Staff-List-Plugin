@@ -98,18 +98,54 @@ class SSLP_Test_Ajax_Export extends SSLP_Ajax_UnitTestCase {
 		$this->assertStringStartsWith( '"Second",', $lines[2] );
 	}
 
-	public function test_names_and_groups_are_decoded() {
+	public function test_names_are_exported_as_saved() {
 		$this->create_staff_member(
 			array(
-				'name'   => "Sean O'Brien & Co",
+				'name'   => "Sean O'Brien & \"Co\" -- Ltd...",
 				'groups' => array( 'Sales & Marketing' ),
 			)
 		);
 
 		$lines = $this->export_lines();
 
-		$this->assertStringStartsWith( "\"Sean O\u{2019}Brien & Co\",", $lines[1] );
+		// No curly quotes, dashes or ellipses from wptexturize(); quotes doubled for CSV.
+		$this->assertStringStartsWith( '"Sean O\'Brien & ""Co"" -- Ltd...",', $lines[1] );
 		$this->assertStringEndsWith( ',"Sales & Marketing"', $lines[1] );
+	}
+
+	public function test_names_saved_with_encoded_ampersands_are_decoded() {
+		// Users without unfiltered_html save titles through kses, which stores & as &amp;.
+		$id = $this->create_staff_member( array( 'name' => 'placeholder' ) );
+		global $wpdb;
+		$wpdb->update( $wpdb->posts, array( 'post_title' => 'Pat &amp; Lee&#039;s' ), array( 'ID' => $id ) );
+		clean_post_cache( $id );
+
+		$this->assertStringStartsWith( "\"Pat & Lee's\",", $this->export_lines()[1] );
+	}
+
+	public function test_password_protected_names_have_no_prefix() {
+		// get_the_title() adds "Protected: " on the front end only; the export must never have it.
+		$id = $this->create_staff_member( array( 'name' => 'Jane' ) );
+		wp_update_post(
+			array(
+				'ID'            => $id,
+				'post_password' => 'secret',
+			)
+		);
+
+		$this->assertStringStartsWith( '"Jane",', $this->export_lines()[1] );
+	}
+
+	public function test_title_filters_do_not_change_exported_names() {
+		$this->create_staff_member( array( 'name' => 'Jane' ) );
+		add_filter(
+			'the_title',
+			function ( $title ) {
+				return $title . ' (filtered)';
+			}
+		);
+
+		$this->assertStringStartsWith( '"Jane",', $this->export_lines()[1] );
 	}
 
 	public function test_cells_are_quoted_and_quotes_doubled() {
@@ -189,13 +225,6 @@ class SSLP_Test_Ajax_Export extends SSLP_Ajax_UnitTestCase {
 		$this->create_staff_member( array( 'name' => '=1+1' ) );
 
 		$this->assertStringStartsWith( '"\'=1+1",', $this->export_lines()[1] );
-	}
-
-	public function test_names_are_exported_as_displayed_not_as_saved() {
-		// The name comes from get_the_title(), so wptexturize() has curled its quotes.
-		$this->create_staff_member( array( 'name' => 'Jane "JD" Doe' ) );
-
-		$this->assertStringStartsWith( "\"Jane \u{201C}JD\u{201D} Doe\",", $this->export_lines()[1] );
 	}
 
 	public function test_formula_escaping_can_be_turned_off() {
