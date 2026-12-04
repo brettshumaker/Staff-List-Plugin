@@ -1,6 +1,8 @@
 # Testing a release
 
-A short checklist for testing a Simple Staff List release before tagging it. The plugin has no automated tests yet, so this is the safety net.
+A short checklist for testing a Simple Staff List release before tagging it.
+
+The automated tests (see [`tests/README.md`](../tests/README.md)) run on every push, and the deploy only runs if they pass. They include the shortcode snapshots from step 2. This checklist covers what they can't: a real browser, real user roles, and the PHP log on a real site.
 
 The main rule: **existing sites must keep rendering the same way after an update.** Shortcode output only changes where the changelog says so (a "FIXED" line).
 

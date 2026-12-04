@@ -1,0 +1,36 @@
+{
+	"name": "brettshumaker/simple-staff-list-dev",
+	"description": "Development tooling for the Simple Staff List plugin. Not shipped: only trunk/ is deployed.",
+	"type": "project",
+	"license": "GPL-2.0-or-later",
+	"require-dev": {
+		"phpunit/phpunit": "^9.6",
+		"yoast/phpunit-polyfills": "^1.1",
+		"phpcompatibility/phpcompatibility-wp": "^2.1",
+		"squizlabs/php_codesniffer": "^3.13",
+		"dealerdirect/phpcodesniffer-composer-installer": "^1.0"
+	},
+	"config": {
+		"platform": {
+			"php": "7.4.0"
+		},
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true
+		},
+		"sort-packages": true
+	},
+	"scripts": {
+		"test:install": "bash bin/install-wp-tests.sh",
+		"test": "phpunit",
+		"test:update-snapshots": "SSLP_UPDATE_SNAPSHOTS=1 phpunit --group snapshot",
+		"lint:compat": "phpcs --standard=phpcs-compat.xml.dist",
+		"test:coverage": "phpunit --coverage-text --coverage-html coverage"
+	},
+	"scripts-descriptions": {
+		"test:install": "Download WordPress and its test library into .wp-tests/ and create the test database. Pass a version to test against it, e.g. `composer test:install -- 6.9.12`.",
+		"test": "Run the PHPUnit test suite.",
+		"test:update-snapshots": "Rewrite the shortcode snapshot files from the current output. Review the diff before committing.",
+		"lint:compat": "Check trunk/ for PHP features newer than the plugin's \"Requires PHP\" (5.4).",
+		"test:coverage": "Run the tests with a coverage report in coverage/ (needs the PCOV or Xdebug PHP extension)."
+	}
+}

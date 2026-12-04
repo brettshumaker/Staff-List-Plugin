@@ -725,10 +725,11 @@ class Simple_Staff_List_Admin {
 
 			$image_obj = wp_get_attachment_image_src( get_post_thumbnail_id( $staff_id ), 'full', false );
 
-			// Titles and group names are HTML-encoded (O&#8217;Brien, Sales &amp; Marketing),
-			// which a spreadsheet shows literally, so decode them.
+			// The name as saved. get_the_title() is for display: it curls quotes and apostrophes,
+			// and other plugins can filter it. Names saved by a user without unfiltered_html, and
+			// group names, store & as &amp;, which a spreadsheet would show literally, so decode them.
 			$row = array(
-				html_entity_decode( get_the_title( $staff_id ), ENT_QUOTES, 'UTF-8' ),
+				html_entity_decode( get_post_field( 'post_title', $staff_id, 'raw' ), ENT_QUOTES, 'UTF-8' ),
 				$image_obj ? $image_obj[0] : '',
 			);
 

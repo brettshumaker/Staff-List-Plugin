@@ -7,8 +7,13 @@ on:
 permissions:
   contents: read
 jobs:
+  # The full test suite. The deploy below only runs if every required test job passes.
+  tests:
+    name: Tests
+    uses: ./.github/workflows/tests.yml
   tag:
     name: New tag
+    needs: tests
     # Pinned so a new ubuntu-latest image can't change the release environment unannounced.
     # 2.2.6 was deployed on ubuntu-26.04.
     runs-on: ubuntu-26.04

@@ -53,8 +53,16 @@
 		$args['staff-member-group'] = $group;
 	}
 
-	if ( '' !== $staff_id && 'staff-member' === get_post_type( intval( $staff_id ) ) ) {
-		$args['p'] = intval( $staff_id );
+	// With an id, list only that staff member. An id that isn't a published staff member lists
+	// nobody; it used to be ignored, which listed everyone. The query is limited to the
+	// staff-member post type and published posts, so 'p' alone covers other post types and drafts.
+	// WP_Query ignores 'p' => 0, so a non-numeric id needs an ID list that matches nothing.
+	if ( '' !== $staff_id ) {
+		if ( intval( $staff_id ) > 0 ) {
+			$args['p'] = intval( $staff_id );
+		} else {
+			$args['post__in'] = array( 0 );
+		}
 	}
 
 	/**
@@ -132,7 +140,7 @@
 			$phone           = isset( $custom['_staff_member_phone'][0] ) ? $custom['_staff_member_phone'][0] : '';
 			$bio             = isset( $custom['_staff_member_bio'][0] ) ? $custom['_staff_member_bio'][0] : '';
 			$fb_url          = isset( $custom['_staff_member_fb'][0] ) ? $custom['_staff_member_fb'][0] : '';
-			$tw_url          = isset( $custom['_staff_member_tw'][0] ) && '' !== $custom['_staff_member_tw'][0] ? 'http://www.twitter.com/' . $custom['_staff_member_tw'][0] : '';
+			$tw_url          = isset( $custom['_staff_member_tw'][0] ) && '' !== $custom['_staff_member_tw'][0] ? 'https://twitter.com/' . $custom['_staff_member_tw'][0] : '';
 			$email_mailto    = '' !== $email ? '<a class="staff-member-email" href="mailto:' . esc_attr( antispambot( $email ) ) . '" title="Email ' . esc_attr( $name ) . '">' . esc_html( antispambot( $email ) ) . '</a>' : '';
 			$email_nolink    = '' !== $email ? antispambot( $email ) : '';
 

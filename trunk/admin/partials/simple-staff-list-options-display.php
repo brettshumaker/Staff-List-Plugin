@@ -62,7 +62,11 @@ $output      = '<div class="wrap sslp-options">';
 			$output .= '<legend class="sslp-field-label">' . __( 'Staff Members URL Slug', 'simple-staff-list' ) . '</legend>';
 			$output .= '<input type="text" name="staff-listing-slug" value="' . esc_attr( $custom_slug ) . '"></fieldset>';
 			$output .= '<p>' . __( 'The slug used for building the staff members URL. The current URL is: ', 'simple-staff-list' );
-			$output .= site_url( esc_url( $custom_slug ) ) . '/';
+			// The staff pages are under the site's home URL. An empty slug falls back to the default,
+			// as it does when the post type is registered. (This used to pass the slug through esc_url(),
+			// which added a scheme: http://example.com/http://staff-members/.)
+			$url_slug = $custom_slug ? $custom_slug : $default_slug;
+			$output  .= esc_html( home_url( '/' . trim( $url_slug, '/' ) . '/' ) );
 			$output .= '</p>';
 			$output .= '<fieldset id="staff-listing-field-name-plural" class="sslp-fieldset">';
 			$output .= '<legend class="sslp-field-label">' . __( 'Staff Member title', 'simple-staff-list' ) . '</legend>';

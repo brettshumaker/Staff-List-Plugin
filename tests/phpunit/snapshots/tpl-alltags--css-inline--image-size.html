@@ -1,0 +1,63 @@
+<style>/*  div wrapped around entire staff list  */
+    div.staff-member-listing {
+}
+/*  div wrapped around each staff member  */
+div.staff-member {
+    padding-bottom: 2em;
+    border-bottom: thin dotted #aaa;
+}
+/*  Even staff member  */
+div.staff-member.even {
+}
+/*  Odd staff member  */
+div.staff-member.odd {
+    margin-top: 2em;
+}
+/*  Last staff member  */
+div.staff-member.last {
+    padding-bottom: 0;
+    border: none;
+}
+/*  Wrap around staff info  */
+.staff-member-info-wrap {
+    float: left;
+    width: 70%;
+    margin-left: 3%;
+}
+/*  [staff-bio-formatted]  */
+div.staff-member-bio {
+}
+/*  p tags within [staff-bio-formatted]  */
+div.staff-member-bio p {
+}
+/*  [staff-photo]  */
+img.staff-member-photo {
+    float: left;
+}
+/*  [staff-email-link]  */
+.staff-member-email {
+}
+/*  [staff-name-formatted]  */
+div.staff-member-listing h3.staff-member-name {
+    margin: 0;
+}
+/*  [staff-position-formatted]  */
+div.staff-member-listing h4.staff-member-position {
+    margin: 0;
+    font-style: italic;
+}
+/* Clearfix for div.staff-member */
+div.staff-member:after {
+    content: "";
+    display: block;
+    clear: both;
+}
+/* Clearfix for <= IE7 */
+* html div.staff-member { height: 1%; }
+div.staff-member { display: block; }
+</style><div class="staff-member-listing "><div class="staff-member even "><div>Jane Doe|jane-doe|http://example.org/wp-content/uploads/YYYY/MM/canola-150x150.jpg|Executive Director|jane@example.com|(555) 123-4567|Jane leads the team.
+
+She has <strong>twenty</strong> years of experience &amp; a <a href="https://example.com">website</a>.|https://facebook.com/janedoe|https://twitter.com/janedoe</div><h3 class="staff-member-name">Jane Doe</h3><h4 class="staff-member-position">Executive Director</h4><img class="staff-member-photo" src="http://example.org/wp-content/uploads/YYYY/MM/canola-150x150.jpg" alt = "Jane Doe"><a class="staff-member-email" href="mailto:jane@example.com" title="Email Jane Doe">jane@example.com</a><div class="staff-member-bio"><p>Jane leads the team.</p>
+<p>She has <strong>twenty</strong> years of experience &amp; a <a href="https://example.com">website</a>.</p>
+</div></div> <!-- Close staff-member --><div class="staff-member odd "><div>Sean O&#8217;Brien|sean-obrien||Support &quot;Lead&quot;|sean.obrien+staff@example.com|+44 20 7946 0958||https://www.facebook.com/sean|</div><h3 class="staff-member-name">Sean O&#8217;Brien</h3><h4 class="staff-member-position">Support &quot;Lead&quot;</h4><a class="staff-member-email" href="mailto:sean.obrien+staff@example.com" title="Email Sean O&#8217;Brien">sean.obrien+staff@example.com</a></div> <!-- Close staff-member --><div class="staff-member even "><div>No Meta|no-meta|||||||</div><h3 class="staff-member-name">No Meta</h3></div> <!-- Close staff-member --><div class="staff-member odd  last"><div>Pat &amp; Lee|pat-lee||Sales &amp; Marketing|||Line one<br>Line two||</div><h3 class="staff-member-name">Pat &amp; Lee</h3><h4 class="staff-member-position">Sales &amp; Marketing</h4><div class="staff-member-bio"><p>Line one<br />Line two</p>
+</div></div> <!-- Close staff-member --></div> <!-- Close staff-member-listing -->
