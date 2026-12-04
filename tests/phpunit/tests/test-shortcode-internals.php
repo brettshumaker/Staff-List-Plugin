@@ -143,6 +143,27 @@ class SSLP_Test_Shortcode_Internals extends SSLP_UnitTestCase {
 		$this->assertMatchesFixture( $name, $output, 'html' );
 	}
 
+	public function test_bio_kses_filter_runs_for_the_formatted_bio_first() {
+		// Both calls pass 'post', so only a callback that answers differently can tell them apart.
+		$this->set_template( '[staff_loop][staff-bio-formatted]|[staff-bio][/staff_loop]' );
+		update_option( '_staff_listing_write_external_css', 'yes' );
+		$calls = 0;
+		add_filter(
+			'sslp_staff_member_bio_kses_allowed_html',
+			function ( $allowed ) use ( &$calls ) {
+				return 1 === ++$calls ? $allowed : array();
+			}
+		);
+
+		$output = $this->render_shortcode( 'id="' . $this->staff['jane'] . '"' );
+
+		$this->assertSame( 2, $calls );
+		$this->assertStringContainsString(
+			'<p><strong>Bold</strong> &amp; unknown<a href="https://example.com" data-x="1">link</a></p>' . "\n" . '</div>|First line.' . "\n\n" . 'Bold &amp; unknownlink</div>',
+			$output
+		);
+	}
+
 	/*
 	 * Returned output and the $sslp_sc_output global.
 	 */
