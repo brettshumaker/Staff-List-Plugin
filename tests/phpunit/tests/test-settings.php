@@ -701,13 +701,15 @@ class SSLP_Test_Settings extends SSLP_UnitTestCase {
 	}
 
 	/**
-	 * Make a rendered admin page comparable with a fixture: no nonce values, no sidebar.
+	 * Make a rendered admin page comparable with a fixture: no nonce or referer values, no sidebar.
 	 *
 	 * @param string $html Page.
 	 * @return string
 	 */
 	private function normalize_page( $html ) {
 		$html = preg_replace( '#(name="staff-list-(?:options|template)" value=")[0-9a-f]{10}"#', '$1NONCE"', $html );
+		// The referer field holds the request URI, which earlier tests can leave set.
+		$html = preg_replace( '#(name="_wp_http_referer" value=")[^"]*"#', '$1"', $html );
 
 		return preg_replace( '#<div class="sslp-sidebar sslp-column last">.*$#s', '', $html );
 	}
