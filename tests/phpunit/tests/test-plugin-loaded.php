@@ -42,7 +42,7 @@ class SSLP_Test_Plugin_Loaded extends SSLP_UnitTestCase {
 		$plugin = new Simple_Staff_List();
 
 		$this->assertSame( 'simple-staff-list', $plugin->get_plugin_name() );
-		$this->assertSame( '2.2.7', $plugin->get_version() );
+		$this->assertSame( $this->plugin_version(), $plugin->get_version() );
 		$this->assertInstanceOf( 'Simple_Staff_List_Loader', $plugin->get_loader() );
 	}
 

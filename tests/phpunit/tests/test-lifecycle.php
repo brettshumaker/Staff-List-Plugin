@@ -334,7 +334,7 @@ class SSLP_Test_Lifecycle extends SSLP_UnitTestCase {
 		// Firing all of admin_init would run WordPress's own admin_init hooks too.
 		call_user_func( $upgrader );
 
-		$this->assertSame( '2.2.7', get_option( '_simple_staff_list_version' ) );
+		$this->assertSame( $this->plugin_version(), get_option( '_simple_staff_list_version' ) );
 	}
 
 	/*

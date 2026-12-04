@@ -297,12 +297,23 @@ trait SSLP_Test_Helpers {
 	}
 
 	/**
+	 * The plugin's version, from its header. Tests use this rather than a hard-coded number,
+	 * so a version bump doesn't touch them.
+	 *
+	 * @return string
+	 */
+	protected function plugin_version() {
+		$header = get_file_data( SSLP_TESTS_PLUGIN_DIR . '/simple-staff-list.php', array( 'Version' => 'Version' ) );
+		return $header['Version'];
+	}
+
+	/**
 	 * The plugin's admin class, as hooked by the plugin.
 	 *
 	 * @return Simple_Staff_List_Admin
 	 */
 	protected function get_admin() {
-		return new Simple_Staff_List_Admin( 'simple-staff-list', '2.2.7' );
+		return new Simple_Staff_List_Admin( 'simple-staff-list', $this->plugin_version() );
 	}
 }
 

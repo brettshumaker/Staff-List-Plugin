@@ -155,7 +155,7 @@ class SSLP_Test_Post_Type extends SSLP_UnitTestCase {
 
 		$this->assertTrue( wp_style_is( 'simple-staff-list' ) );
 		$this->assertStringEndsWith( '/public/css/simple-staff-list-public.css', wp_styles()->registered['simple-staff-list']->src );
-		$this->assertSame( '2.2.7', wp_styles()->registered['simple-staff-list']->ver );
+		$this->assertSame( $this->plugin_version(), wp_styles()->registered['simple-staff-list']->ver );
 		$this->assertFalse( wp_style_is( 'staff-list-custom-css' ) );
 	}
 

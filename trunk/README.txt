@@ -4,7 +4,7 @@ Tags: staff list, staff directory, employee list, staff, employee
 Requires at least: 3.5
 Tested up to: 7.1
 Requires PHP: 5.4
-Stable tag: 2.2.7
+Stable tag: 2.2.8
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -47,7 +47,7 @@ Alright, here's a few things to try:
 
 == Changelog ==
 
-= Unreleased =
+= 2.2.8 =
 - CHANGED: `[staff-twitter]` links now start with https://twitter.com/, the same as on single staff member pages. They used http://www.twitter.com/.
 - FIXED: The staff export has names exactly as they were entered. Straight quotes and apostrophes were exported as curly ones (O'Brien became O’Brien).
 - FIXED: `[simple-staff-list id="…"]` with an ID that isn't a published staff member now shows no one. It used to show every staff member.
