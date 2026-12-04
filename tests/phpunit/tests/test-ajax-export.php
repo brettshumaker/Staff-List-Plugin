@@ -15,6 +15,8 @@ class SSLP_Test_Ajax_Export extends SSLP_Ajax_UnitTestCase {
 
 	const HEADER = '"Staff Member Name","Staff Member Image URL","Staff Member Bio","Staff Member Title","Staff Member Email","Staff Member Phone","Staff Member Fb","Staff Member Tw","Groups"';
 
+	const HEADER_START = '"Staff Member Name","Staff Member Image URL","Staff Member Bio","Staff Member Title","Staff Member Email","Staff Member Phone","Staff Member Fb","Staff Member Tw"';
+
 	public function set_up() {
 		parent::set_up();
 		$this->_setRole( 'administrator' );
@@ -193,6 +195,40 @@ class SSLP_Test_Ajax_Export extends SSLP_Ajax_UnitTestCase {
 		$this->assertSame( substr( self::HEADER, 0, -strlen( ',"Groups"' ) ) . ',"Staff Member Award","Staff Member Linkedin","Staff Member Zodiac","Groups"', $lines[0] );
 		$this->assertSame( '"Jane","","","","","","","","Best","jane-li","",""', $lines[1] );
 		$this->assertSame( '"Sean","","","","","","","","","","Leo",""', $lines[2] );
+	}
+
+	public function test_whole_export_is_unchanged() {
+		// One file with every kind of cell: the plugin's fields, an extra field, decoding,
+		// quoting, a line break, formula escaping and an empty row. Pinned for the field registry.
+		$this->create_staff_member(
+			array(
+				'name'       => 'Jane &amp; "JD"',
+				'menu_order' => 0,
+				'position'   => '=Director',
+				'email'      => 'jane@example.com',
+				'phone'      => '+1 (555) 123-4567',
+				'bio'        => "<p>Line one</p>\n<p>Line two</p>",
+				'facebook'   => 'https://facebook.com/jane',
+				'twitter'    => '@jane',
+				'groups'     => array( 'B &amp; C', 'A' ),
+				'meta'       => array( '_staff_member_award' => ' Best ' ),
+			)
+		);
+		$this->create_staff_member(
+			array(
+				'name'       => 'Empty',
+				'menu_order' => 1,
+			)
+		);
+
+		$response = $this->export();
+
+		$this->assertSame(
+			self::HEADER_START . ',"Staff Member Award","Groups"' . "\n"
+			. '"Jane & ""JD""","","<p>Line one</p>' . "\n" . '<p>Line two</p>","\'=Director","jane@example.com","+1 (555) 123-4567","https://facebook.com/jane","\'@jane","Best","A, B & C"' . "\n"
+			. '"Empty","","","","","","","","",""' . "\n",
+			$response['data']['content']
+		);
 	}
 
 	/**
