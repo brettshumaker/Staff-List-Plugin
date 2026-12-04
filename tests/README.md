@@ -68,15 +68,17 @@ Every difference should match a changelog line.
 
 - `bootstrap.php`: loads WordPress's test library, then the plugin, then runs its activation.
 - `wp-tests-config.php`: database and path settings (read from the environment).
-- `phpunit/includes/class-sslp-unit-test-case.php`: shared helpers (`create_staff_member()`, `render_shortcode()` and so on).
-- `phpunit/tests/test-*.php`: the tests.
+- `phpunit/includes/class-sslp-unit-test-case.php`: the base test cases (`SSLP_UnitTestCase`, and `SSLP_Ajax_UnitTestCase` for admin-ajax handlers) and shared helpers such as `create_staff_member()`, `render_shortcode()`, `render_admin_page()` and `use_pretty_permalinks()`.
+- `phpunit/tests/test-*.php`: the tests, one file per area (shortcode, saving, admin screens and pages, each Ajax handler, lifecycle, post type, templates, hook wiring).
 - `phpunit/snapshots/`: saved shortcode output.
+- `phpunit/fixtures/`: other expected values, such as the default CSS.
 
 ## On GitHub
 
 `.github/workflows/tests.yml` runs on every push and pull request:
 
 - PHPUnit on the latest WordPress with PHP 7.4 to 8.5, plus WordPress 5.9 on PHP 7.4. The newest PHP also runs, but its failures don't fail the run.
+- A coverage run (PHP 8.4 with PCOV). The summary is in the job log, and the HTML report is attached to the run as `coverage-report`. Locally, `composer test:coverage` does the same if PCOV or Xdebug is installed.
 - PHPCompatibility for PHP 5.4 and up, plus a syntax check of every file on PHP 5.4. WordPress's test library can't run on PHP that old, so this is all the automated cover PHP 5.4 gets.
 
 The deploy workflow (`main.yml`) runs the same tests first and only deploys if they pass.
