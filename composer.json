@@ -30,7 +30,7 @@
 		"test:install": "Download WordPress and its test library into .wp-tests/ and create the test database. Pass a version to test against it, e.g. `composer test:install -- 6.9.12`.",
 		"test": "Run the PHPUnit test suite.",
 		"test:update-snapshots": "Rewrite the shortcode snapshot files from the current output. Review the diff before committing.",
-		"lint:compat": "Check trunk/ for PHP or WordPress features newer than the plugin's minimums.",
+		"lint:compat": "Check trunk/ for PHP features newer than the plugin's \"Requires PHP\" (5.4).",
 		"test:coverage": "Run the tests with a coverage report in coverage/ (needs the PCOV or Xdebug PHP extension)."
 	}
 }
