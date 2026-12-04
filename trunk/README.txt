@@ -48,6 +48,7 @@ Alright, here's a few things to try:
 == Changelog ==
 
 = Unreleased =
+- CHANGED: `[staff-twitter]` links now start with https://twitter.com/, the same as on single staff member pages. They used http://www.twitter.com/.
 - FIXED: The staff export has names exactly as they were entered. Straight quotes and apostrophes were exported as curly ones (O'Brien became O’Brien).
 - FIXED: `[simple-staff-list id="…"]` with an ID that isn't a published staff member now shows no one. It used to show every staff member.
 - FIXED: The Options page shows the right staff members URL. It showed the site address twice, as in http://example.com/http://staff-members/.

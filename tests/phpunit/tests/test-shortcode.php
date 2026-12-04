@@ -535,7 +535,7 @@ class SSLP_Test_Shortcode extends SSLP_UnitTestCase {
 		$this->use_tag_template( '[staff-twitter]' );
 		$this->create_staff_member( array( 'twitter' => 'janedoe' ) );
 
-		$this->assertSame( array( 'http://www.twitter.com/janedoe' ), $this->tag_values( $this->render_list() ) );
+		$this->assertSame( array( 'https://twitter.com/janedoe' ), $this->tag_values( $this->render_list() ) );
 	}
 
 	public function test_twitter_tag_escapes_the_username() {
@@ -715,8 +715,8 @@ class SSLP_Test_Shortcode extends SSLP_UnitTestCase {
 
 		$output = $this->render_list();
 
-		$this->assertSame( array( array( 'Jane', '?staff-member=jane', '', '', '', '', '', '', 'http://www.twitter.com/jane' ), $jane ), $seen );
-		$this->assertStringContainsString( 'Changed|http://www.twitter.com/jane', $output );
+		$this->assertSame( array( array( 'Jane', '?staff-member=jane', '', '', '', '', '', '', 'https://twitter.com/jane' ), $jane ), $seen );
+		$this->assertStringContainsString( 'Changed|https://twitter.com/jane', $output );
 	}
 
 	public function test_replace_formatted_values_filter() {
