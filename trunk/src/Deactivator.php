@@ -6,8 +6,10 @@
  * @since      1.17
  *
  * @package    Simple_Staff_List
- * @subpackage Simple_Staff_List/includes
+ * @subpackage Simple_Staff_List/src
  */
+
+namespace SimpleStaffList;
 
 /**
  * Fired during plugin deactivation.
@@ -16,10 +18,10 @@
  *
  * @since      1.17
  * @package    Simple_Staff_List
- * @subpackage Simple_Staff_List/includes
+ * @subpackage Simple_Staff_List/src
  * @author     Brett Shumaker <brettshumaker@gmail.com>
  */
-class Simple_Staff_List_Deactivator {
+class Deactivator {
 
 	/**
 	 * Runs on plugin deactivation.

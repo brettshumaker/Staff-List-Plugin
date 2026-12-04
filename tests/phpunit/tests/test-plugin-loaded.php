@@ -39,19 +39,18 @@ class SSLP_Test_Plugin_Loaded extends SSLP_UnitTestCase {
 	}
 
 	public function test_plugin_name_and_version() {
-		$plugin = new Simple_Staff_List();
+		$plugin = new SimpleStaffList\Plugin();
 
 		$this->assertSame( 'simple-staff-list', $plugin->get_plugin_name() );
 		$this->assertSame( $this->plugin_version(), $plugin->get_version() );
-		$this->assertInstanceOf( 'Simple_Staff_List_Loader', $plugin->get_loader() );
 	}
 
 	public function test_version_matches_the_plugin_header_and_readme() {
 		$header = get_file_data( SSLP_TESTS_PLUGIN_DIR . '/simple-staff-list.php', array( 'Version' => 'Version' ) );
 		$readme = get_file_data( SSLP_TESTS_PLUGIN_DIR . '/README.txt', array( 'Stable' => 'Stable tag' ) );
-		$plugin = new Simple_Staff_List();
+		$plugin = new SimpleStaffList\Plugin();
 
-		$this->assertSame( $header['Version'], $plugin->get_version(), 'Simple_Staff_List::$version' );
+		$this->assertSame( $header['Version'], $plugin->get_version(), 'SimpleStaffList\Plugin::$version' );
 		$this->assertSame( $header['Version'], $readme['Stable'], 'README.txt Stable tag' );
 	}
 
@@ -112,33 +111,38 @@ class SSLP_Test_Plugin_Loaded extends SSLP_UnitTestCase {
 	}
 
 	/**
-	 * Every hook the plugin adds, with its callback and priority.
+	 * Every hook the plugin adds with an object method, in the order it adds them.
 	 *
-	 * @return array
+	 * Themes and plugins remove or re-prioritize these by hook name, method and priority, so
+	 * those (and the accepted arguments) must not change. The class doing the work may.
+	 *
+	 * @return array Hook name, method, priority, accepted arguments.
 	 */
 	public function data_hooks() {
 		return array(
-			// Admin.
-			array( 'admin_init', 'Simple_Staff_List_Upgrader', 'maybe_upgrade', 10, 1 ),
-			array( 'admin_enqueue_scripts', 'Simple_Staff_List_Admin', 'enqueue_styles', 10, 1 ),
-			array( 'admin_enqueue_scripts', 'Simple_Staff_List_Admin', 'enqueue_scripts', 10, 1 ),
-			array( 'admin_menu', 'Simple_Staff_List_Admin', 'register_menu', 10, 1 ),
-			array( 'wp_ajax_sslp_flush_rewrite_rules', 'Simple_Staff_List_Admin', 'ajax_flush_rewrite_rules', 20, 1 ),
-			array( 'after_setup_theme', 'Simple_Staff_List_Admin', 'add_featured_image_support', 10, 1 ),
-			array( 'default_hidden_meta_boxes', 'Simple_Staff_List_Admin', 'hide_meta_boxes', 10, 2 ),
-			array( 'enter_title_here', 'Simple_Staff_List_Admin', 'staff_member_change_title', 10, 1 ),
-			array( 'do_meta_boxes', 'Simple_Staff_List_Admin', 'staff_member_add_meta_boxes', 10, 1 ),
-			array( 'manage_staff-member_posts_columns', 'Simple_Staff_List_Admin', 'staff_member_custom_columns', 10, 1 ),
-			array( 'manage_staff-member_posts_custom_column', 'Simple_Staff_List_Admin', 'staff_member_display_custom_columns', 10, 1 ),
-			array( 'save_post', 'Simple_Staff_List_Admin', 'save_staff_member_details', 10, 1 ),
-			array( 'wp_ajax_staff_member_update_post_order', 'Simple_Staff_List_Admin', 'update_staff_member_order', 10, 1 ),
-			array( 'wp_ajax_staff_member_export', 'Simple_Staff_List_Admin', 'staff_member_export', 10, 1 ),
-			// Public.
-			array( 'wp_enqueue_scripts', 'Simple_Staff_List_Public', 'enqueue_styles', 10, 1 ),
-			array( 'init', 'Simple_Staff_List_Public', 'staff_member_init', 10, 1 ),
-			array( 'init', 'Simple_Staff_List_Public', 'maybe_flush_rewrite_rules', 20, 1 ),
+			// Admin filters.
+			array( 'default_hidden_meta_boxes', 'hide_meta_boxes', 10, 2 ),
+			array( 'enter_title_here', 'staff_member_change_title', 10, 1 ),
+			array( 'manage_staff-member_posts_columns', 'staff_member_custom_columns', 10, 1 ),
 			// Translations.
-			array( 'plugins_loaded', 'Simple_Staff_List_I18n', 'load_plugin_textdomain', 10, 1 ),
+			array( 'plugins_loaded', 'load_plugin_textdomain', 10, 1 ),
+			// Upgrades.
+			array( 'admin_init', 'maybe_upgrade', 10, 1 ),
+			// Admin actions.
+			array( 'admin_enqueue_scripts', 'enqueue_styles', 10, 1 ),
+			array( 'admin_enqueue_scripts', 'enqueue_scripts', 10, 1 ),
+			array( 'admin_menu', 'register_menu', 10, 1 ),
+			array( 'wp_ajax_sslp_flush_rewrite_rules', 'ajax_flush_rewrite_rules', 20, 1 ),
+			array( 'after_setup_theme', 'add_featured_image_support', 10, 1 ),
+			array( 'do_meta_boxes', 'staff_member_add_meta_boxes', 10, 1 ),
+			array( 'manage_staff-member_posts_custom_column', 'staff_member_display_custom_columns', 10, 1 ),
+			array( 'save_post', 'save_staff_member_details', 10, 1 ),
+			array( 'wp_ajax_staff_member_update_post_order', 'update_staff_member_order', 10, 1 ),
+			array( 'wp_ajax_staff_member_export', 'staff_member_export', 10, 1 ),
+			// Public.
+			array( 'wp_enqueue_scripts', 'enqueue_styles', 10, 1 ),
+			array( 'init', 'staff_member_init', 10, 1 ),
+			array( 'init', 'maybe_flush_rewrite_rules', 20, 1 ),
 		);
 	}
 
@@ -146,46 +150,133 @@ class SSLP_Test_Plugin_Loaded extends SSLP_UnitTestCase {
 	 * @dataProvider data_hooks
 	 *
 	 * @param string $hook          Hook name.
-	 * @param string $class         Class of the hooked object.
 	 * @param string $method        Method.
 	 * @param int    $priority      Priority.
 	 * @param int    $accepted_args Accepted arguments.
 	 */
-	public function test_hook_is_registered( $hook, $class, $method, $priority, $accepted_args ) {
+	public function test_hook_is_registered( $hook, $method, $priority, $accepted_args ) {
+		$found = array();
+		foreach ( $this->plugin_callbacks() as $callback ) {
+			if ( $hook === $callback['hook'] && $method === $callback['method'] ) {
+				$found[] = array( $callback['priority'], $callback['accepted_args'] );
+			}
+		}
+
+		$this->assertSame( array( array( $priority, $accepted_args ) ), $found, "$method on $hook" );
+	}
+
+	/**
+	 * The plugin adds no other method callbacks, and adds these in the same order within a hook.
+	 */
+	public function test_no_other_hooks_are_added() {
+		$this->assertSame( $this->expected_callbacks_by_hook(), $this->callbacks_by_hook( $this->plugin_callbacks() ) );
+	}
+
+	/**
+	 * Plugin::run() adds exactly the listed hooks, each once.
+	 */
+	public function test_run_adds_exactly_these_hooks() {
+		global $wp_filter, $shortcode_tags;
+
+		// The test case restores the hooks afterwards; the shortcode is restored here.
+		$saved_shortcodes = $shortcode_tags;
+		$wp_filter        = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		$plugin = new SimpleStaffList\Plugin();
+		$plugin->run();
+		$added = $this->plugin_callbacks();
+
+		$shortcode_tags = $saved_shortcodes; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		$this->assertSame( $this->expected_callbacks_by_hook(), $this->callbacks_by_hook( $added ) );
+	}
+
+	public function test_template_hooks_keep_their_function_callbacks() {
+		$expected = array(
+			array( 'sslp_before_single_staff_member', 'sslp_output_content_wrapper', 10 ),
+			array( 'sslp_after_single_staff_member', 'sslp_output_content_wrapper_end', 10 ),
+			array( 'sslp_single_staff_member_header', 'sslp_get_single_staff_member_image', 10 ),
+			array( 'sslp_single_staff_member_header', 'sslp_get_single_staff_member_name', 15 ),
+			array( 'sslp_single_staff_member_header', 'sslp_get_single_staff_member_meta', 20 ),
+			array( 'sslp_single_staff_member_meta', 'sslp_get_single_staff_member_position', 10 ),
+			array( 'sslp_single_staff_member_meta', 'sslp_get_single_staff_member_email', 15 ),
+			array( 'sslp_single_staff_member_meta', 'sslp_get_single_staff_member_phone', 20 ),
+			array( 'sslp_single_staff_member_meta', 'sslp_get_single_staff_member_facebook', 25 ),
+			array( 'sslp_single_staff_member_meta', 'sslp_get_single_staff_member_twitter', 30 ),
+			array( 'sslp_single_staff_member_content', 'sslp_get_single_staff_member_bio', 10 ),
+		);
+
+		foreach ( $expected as list( $hook, $function, $priority ) ) {
+			$this->assertSame( $priority, has_action( $hook, $function ), "$function on $hook" );
+		}
+	}
+
+	/**
+	 * Every method callback on any hook whose object is one of the plugin's classes.
+	 *
+	 * @return array[] Each with hook, method, priority and accepted_args, in hook order.
+	 */
+	private function plugin_callbacks() {
 		global $wp_filter;
 
 		$found = array();
-		if ( isset( $wp_filter[ $hook ] ) ) {
-			foreach ( $wp_filter[ $hook ]->callbacks as $callback_priority => $callbacks ) {
+		foreach ( $wp_filter as $hook => $wp_hook ) {
+			foreach ( $wp_hook->callbacks as $priority => $callbacks ) {
 				foreach ( $callbacks as $callback ) {
-					if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof $class && $method === $callback['function'][1] ) {
-						$found[] = array( $callback_priority, $callback['accepted_args'] );
+					$function = $callback['function'];
+					if ( is_array( $function ) && is_object( $function[0] ) && 0 === strpos( get_class( $function[0] ), 'SimpleStaffList\\' ) ) {
+						$found[] = array(
+							'hook'          => (string) $hook,
+							'method'        => $function[1],
+							'priority'      => $priority,
+							'accepted_args' => $callback['accepted_args'],
+						);
 					}
 				}
 			}
 		}
 
-		$this->assertSame( array( array( $priority, $accepted_args ) ), $found, "$class::$method on $hook" );
+		return $found;
 	}
 
-	public function test_no_other_hooks_are_added_through_the_loader() {
-		$plugin  = new Simple_Staff_List();
-		$loader  = $plugin->get_loader();
-		$actions = $this->get_private_property( $loader, 'actions' );
-		$filters = $this->get_private_property( $loader, 'filters' );
-
-		$registered = array();
-		foreach ( array_merge( $actions, $filters ) as $hook ) {
-			$registered[] = $hook['hook'] . ' ' . get_class( $hook['component'] ) . '::' . $hook['callback'];
+	/**
+	 * Group callbacks as "method priority accepted_args" strings by hook, in the order they run.
+	 *
+	 * @param array[] $callbacks From plugin_callbacks().
+	 *
+	 * @return array
+	 */
+	private function callbacks_by_hook( $callbacks ) {
+		$by_hook = array();
+		foreach ( $callbacks as $callback ) {
+			$by_hook[ $callback['hook'] ][] = $callback['method'] . ' ' . $callback['priority'] . ' ' . $callback['accepted_args'];
 		}
+		ksort( $by_hook );
+
+		return $by_hook;
+	}
+
+	/**
+	 * The expected callbacks from data_hooks(), grouped like callbacks_by_hook().
+	 *
+	 * @return array
+	 */
+	private function expected_callbacks_by_hook() {
 		$expected = array();
-		foreach ( $this->data_hooks() as $hook ) {
-			$expected[] = $hook[0] . ' ' . $hook[1] . '::' . $hook[2];
+		foreach ( $this->data_hooks() as $order => list( $hook, $method, $priority, $accepted_args ) ) {
+			$expected[] = compact( 'hook', 'method', 'priority', 'accepted_args', 'order' );
 		}
-		sort( $registered );
-		sort( $expected );
 
-		$this->assertSame( $expected, $registered );
+		// WordPress runs a hook's callbacks by priority, then in the order they were added.
+		// usort() isn't stable before PHP 8, so break ties by the order in data_hooks().
+		usort(
+			$expected,
+			function ( $a, $b ) {
+				return $a['priority'] === $b['priority'] ? $a['order'] - $b['order'] : $a['priority'] - $b['priority'];
+			}
+		);
+
+		return $this->callbacks_by_hook( $expected );
 	}
 
 	public function test_template_include_filter_is_registered() {

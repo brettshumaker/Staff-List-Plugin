@@ -2,7 +2,8 @@
 /**
  * Simple Staff List Core Functions
  *
- * General core functions available everywhere.
+ * General core functions available everywhere. Each one wraps a method in the
+ * SimpleStaffList namespace; the function names are public API and stay.
  *
  * @since      2.1
  *
@@ -14,85 +15,40 @@
 /**
  * Add https:// to a URL entered without a scheme, such as "facebook.com/name".
  *
- * esc_url() and esc_url_raw() add http:// to these instead. (WordPress 6.9 can add https://,
- * but the plugin supports older versions.) URLs that already have a scheme, and relative
- * URLs, are returned unchanged.
- *
  * @since 2.2.7
+ * @see SimpleStaffList\Formatting::add_url_scheme()
  *
  * @param string $url The URL.
  *
  * @return string
  */
 function sslp_add_url_scheme( $url ) {
-
-	if ( ! is_string( $url ) ) {
-		return '';
-	}
-
-	$url = trim( $url );
-
-	if ( '' === $url || preg_match( '#^[a-z][a-z0-9+.\-]*:#i', $url ) || in_array( $url[0], array( '/', '#', '?' ), true ) ) {
-		return $url;
-	}
-
-	return 'https://' . $url;
-
-}
-
-function sslp_get_template_part( $slug = '' ) {
-
-	$template = '';
-
-	// Look in yourtheme/sslp-templates/slug.php.
-	if ( '' !== $slug ) {
-		$template = locate_template( array( "sslp-templates/{$slug}.php" ) );
-	}
-
-	// Look in yourtheme/slug.php.
-	if ( ! $template && '' !== $slug ) {
-		$template = locate_template( array( "{$slug}.php" ) );
-	}
-
-	// Get default slug.php.
-	if ( ! $template && '' !== $slug && file_exists( STAFFLIST_PATH . "/public/templates/{$slug}.php" ) ) {
-		$template = STAFFLIST_PATH . "/public/templates/{$slug}.php";
-	}
-
-	// Allow 3rd party plugins to filter template file from their plugin.
-	$template = apply_filters( 'sslp_get_template_part', $template, $slug );
-
-	if ( $template ) {
-		load_template( $template, false );
-	}
-
+	return SimpleStaffList\Formatting::add_url_scheme( $url );
 }
 
 /**
- * This is loading the single-staff-member.php template from the plugin's templates folder
- * UNLESS single-staff-member.php is present in the stylesheet directory/sslp-templates.
- * theme root > theme/sslp-templates > plugin/public/templates
+ * Load a template part, letting the theme override it.
+ *
+ * @since 2.1
+ * @see SimpleStaffList\Templates::get_template_part()
+ *
+ * @param string $slug Template slug, such as 'single-staff-member/staff-name'.
+ */
+function sslp_get_template_part( $slug = '' ) {
+	SimpleStaffList\Templates::get_template_part( $slug );
+}
+
+/**
+ * Use the plugin's single-staff-member.php template unless the theme has one.
+ *
+ * @since 2.1
+ * @see SimpleStaffList\Templates::template_include()
+ *
+ * @param string $template Path to the template WordPress chose.
+ *
+ * @return string
  */
 function sslp_template_include( $template ) {
-
-	if ( ! is_singular( 'staff-member' ) ) {
-		return $template;
-	}
-
-	// Check in the folder we've told users to add the template to.
-	$template = locate_template( array( '/sslp-templates/single-staff-member.php' ) );
-
-	// If it's not found, look in the theme root.
-	if ( ! $template ) {
-		$template = locate_template( array( 'single-staff-member.php' ) );
-	}
-
-	// Still not found? Just use the one we included in the plugin.
-	if ( ! $template ) {
-		$template = STAFFLIST_PATH . 'public/templates/single-staff-member.php';
-	}
-
-	return $template;
-
+	return SimpleStaffList\Templates::template_include( $template );
 }
 add_filter( 'template_include', 'sslp_template_include' );

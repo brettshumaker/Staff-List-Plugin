@@ -10,17 +10,19 @@
  * @since      2.2.6
  *
  * @package    Simple_Staff_List
- * @subpackage Simple_Staff_List/includes
+ * @subpackage Simple_Staff_List/src
  */
+
+namespace SimpleStaffList;
 
 /**
  * Runs one-time upgrade steps when the plugin is updated.
  *
  * @since      2.2.6
  * @package    Simple_Staff_List
- * @subpackage Simple_Staff_List/includes
+ * @subpackage Simple_Staff_List/src
  */
-class Simple_Staff_List_Upgrader {
+class Upgrader {
 
 	/**
 	 * Option that stores the last plugin version whose upgrade steps ran.

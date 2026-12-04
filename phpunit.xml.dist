@@ -32,6 +32,7 @@
 			<file>./trunk/admin/index.php</file>
 			<file>./trunk/includes/index.php</file>
 			<file>./trunk/public/index.php</file>
+			<file>./trunk/src/index.php</file>
 		</exclude>
 	</coverage>
 </phpunit>

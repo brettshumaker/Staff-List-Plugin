@@ -6,8 +6,10 @@
  * @since      1.17
  *
  * @package    Simple_Staff_List
- * @subpackage Simple_Staff_List/admin
+ * @subpackage Simple_Staff_List/src
  */
+
+namespace SimpleStaffList;
 
 /**
  * The admin-specific functionality of the plugin.
@@ -16,10 +18,10 @@
  * enqueue the admin-specific stylesheet and JavaScript.
  *
  * @package    Simple_Staff_List
- * @subpackage Simple_Staff_List/admin
+ * @subpackage Simple_Staff_List/src
  * @author     Brett Shumaker <brettshumaker@gmail.com>
  */
-class Simple_Staff_List_Admin {
+class Admin {
 
 	/**
 	 * The ID of this plugin.
@@ -81,7 +83,7 @@ class Simple_Staff_List_Admin {
 
 		wp_enqueue_style(
 			$this->plugin_name,
-			plugin_dir_url( __FILE__ ) . 'css/simple-staff-list-admin.css',
+			STAFFLIST_URI . 'admin/css/simple-staff-list-admin.css',
 			array(),
 			$this->version,
 			'all'
@@ -106,7 +108,7 @@ class Simple_Staff_List_Admin {
 
 		wp_enqueue_script(
 			$this->plugin_name,
-			plugin_dir_url( __FILE__ ) . 'js/simple-staff-list-admin.js',
+			STAFFLIST_URI . 'admin/js/simple-staff-list-admin.js',
 			array( 'jquery', 'jquery-ui-core', 'jquery-ui-sortable' ),
 			$this->version,
 			false
@@ -221,7 +223,7 @@ class Simple_Staff_List_Admin {
 	 * @since   1.17
 	 */
 	public function display_order_page() {
-		include_once 'partials/simple-staff-list-order-display.php';
+		include_once STAFFLIST_PATH . 'admin/partials/simple-staff-list-order-display.php';
 	}
 
 	/**
@@ -230,7 +232,7 @@ class Simple_Staff_List_Admin {
 	 * @since   1.17
 	 */
 	public function display_templates_page() {
-		include_once 'partials/simple-staff-list-template-display.php';
+		include_once STAFFLIST_PATH . 'admin/partials/simple-staff-list-template-display.php';
 	}
 
 	/**
@@ -239,7 +241,7 @@ class Simple_Staff_List_Admin {
 	 * @since   1.17
 	 */
 	public function display_usage_page() {
-		include_once 'partials/simple-staff-list-usage-display.php';
+		include_once STAFFLIST_PATH . 'admin/partials/simple-staff-list-usage-display.php';
 	}
 
 	/**
@@ -248,7 +250,7 @@ class Simple_Staff_List_Admin {
 	 * @since   1.17
 	 */
 	public function display_options_page() {
-		include_once 'partials/simple-staff-list-options-display.php';
+		include_once STAFFLIST_PATH . 'admin/partials/simple-staff-list-options-display.php';
 	}
 
 	/**
@@ -257,7 +259,7 @@ class Simple_Staff_List_Admin {
 	 * @since   1.20
 	 */
 	public function display_export_page() {
-		include_once 'partials/simple-staff-list-export-display.php';
+		include_once STAFFLIST_PATH . 'admin/partials/simple-staff-list-export-display.php';
 	}
 
 	/**
@@ -607,7 +609,7 @@ class Simple_Staff_List_Admin {
 	 *
 	 * @since 1.17
 	 *
-	 * @return mixed
+	 * @return void
 	 */
 	public function update_staff_member_order() {
 		global $wpdb;
@@ -656,7 +658,7 @@ class Simple_Staff_List_Admin {
 	 *
 	 * @since 1.20
 	 *
-	 * @return mixed
+	 * @return void
 	 */
 	public function staff_member_export() {
 

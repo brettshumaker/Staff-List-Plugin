@@ -9,8 +9,10 @@
  * @since      1.17
  *
  * @package    Simple_Staff_List
- * @subpackage Simple_Staff_List/includes
+ * @subpackage Simple_Staff_List/src
  */
+
+namespace SimpleStaffList;
 
 /**
  * Define the internationalization functionality.
@@ -20,10 +22,10 @@
  *
  * @since      1.17
  * @package    Simple_Staff_List
- * @subpackage Simple_Staff_List/includes
+ * @subpackage Simple_Staff_List/src
  * @author     Brett Shumaker <brettshumaker@gmail.com>
  */
-class Simple_Staff_List_I18n {
+class I18n {
 
 	/**
 	 * The domain specified for this plugin.
@@ -44,7 +46,7 @@ class Simple_Staff_List_I18n {
 		load_plugin_textdomain(
 			$this->domain,
 			false,
-			dirname( dirname( plugin_basename( __FILE__ ) ) ) . '/languages/'
+			dirname( plugin_basename( Plugin::file() ) ) . '/languages/'
 		);
 
 	}
