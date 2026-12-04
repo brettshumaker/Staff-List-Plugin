@@ -259,6 +259,39 @@ trait SSLP_Test_Helpers {
 	}
 
 	/**
+	 * Render one of the admin pages (admin/partials/simple-staff-list-*-display.php).
+	 *
+	 * The plugin's display_*_page() methods use include_once, so each page renders only once
+	 * per PHP process. This includes the file directly, inside the admin class like the plugin
+	 * does, so every test gets the page.
+	 *
+	 * @param string                       $page  Page name: order, template, usage, options or export.
+	 * @param Simple_Staff_List_Admin|null $admin Admin instance.
+	 * @return string The page's output.
+	 */
+	protected function render_admin_page( $page, $admin = null ) {
+		$admin = $admin ? $admin : $this->get_admin();
+		$file  = SSLP_TESTS_PLUGIN_DIR . "/admin/partials/simple-staff-list-$page-display.php";
+
+		$render = Closure::bind(
+			function () use ( $file ) {
+				include $file;
+			},
+			$admin,
+			'Simple_Staff_List_Admin'
+		);
+
+		ob_start();
+		try {
+			$render();
+		} finally {
+			$output = ob_get_clean();
+		}
+
+		return $output;
+	}
+
+	/**
 	 * The plugin's admin class, as hooked by the plugin.
 	 *
 	 * @return Simple_Staff_List_Admin

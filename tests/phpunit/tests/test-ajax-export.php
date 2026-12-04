@@ -256,9 +256,7 @@ class SSLP_Test_Ajax_Export extends SSLP_Ajax_UnitTestCase {
 
 	public function test_export_page_nonce_is_accepted_by_the_handler() {
 		$this->create_staff_member( array( 'name' => 'Jane' ) );
-		ob_start();
-		$this->get_admin()->display_export_page();
-		$page = ob_get_clean();
+		$page = $this->render_admin_page( 'export' );
 		preg_match( '#name="sslp_export_nonce" value="([^"]+)"#', $page, $m );
 
 		// The page's JavaScript sends the form's sslp_export_nonce as "security".
