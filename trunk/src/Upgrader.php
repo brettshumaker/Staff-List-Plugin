@@ -111,16 +111,12 @@ class Upgrader {
 	}
 
 	/**
-	 * Delete a file, using wp_delete_file() where it exists (WordPress 4.2+).
+	 * Delete a file.
 	 *
 	 * @since 2.2.6
 	 * @param string $file Absolute path to the file.
 	 */
 	private function delete_file( $file ) {
-		if ( function_exists( 'wp_delete_file' ) ) {
-			wp_delete_file( $file );
-		} else {
-			@unlink( $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink -- Fallback for WordPress before 4.2.
-		}
+		wp_delete_file( $file );
 	}
 }

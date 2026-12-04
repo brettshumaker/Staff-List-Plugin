@@ -117,8 +117,6 @@ class Frontend {
 	 */
 	public function staff_member_init() {
 
-		global $wp_version;
-
 		// Get user options for post type labels.
 		if ( ! get_option( '_staff_listing_custom_slug' ) ) {
 			$slug = esc_html( get_option( '_staff_listing_default_slug' ) );
@@ -201,13 +199,6 @@ class Frontend {
 			'supports'            => array( 'title', 'thumbnail', 'excerpt' ),
 			'menu_icon'           => 'dashicons-groups',
 		);
-
-		/**
-		 * Removing this version check - only 4.7% of WordPress installs are now at or below version 3.8.
-		 */
-		// if ( version_compare( $wp_version, '3.8', '>=' ) ) {
-		// 	$args['menu_icon'] = 'dashicons-groups';
-		// }
 
 		// Register post type.
 		register_post_type( 'staff-member', $args );

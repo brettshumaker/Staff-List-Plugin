@@ -68,8 +68,7 @@ class Admin {
 	/**
 	 * Register the stylesheets for the admin area.
 	 *
-	 * Loaded on Staff Member screens only. WordPress before 3.8 also needs it on every
-	 * other screen, because it holds the admin menu icon.
+	 * Loaded on the plugin's pages and Staff Member screens only.
 	 *
 	 * @since    1.17
 	 *
@@ -77,7 +76,7 @@ class Admin {
 	 */
 	public function enqueue_styles( $hook_suffix = '' ) {
 
-		if ( ! $this->is_staff_member_screen( $hook_suffix ) && version_compare( $GLOBALS['wp_version'], '3.8', '>=' ) ) {
+		if ( ! $this->is_staff_member_screen( $hook_suffix ) ) {
 			return;
 		}
 
