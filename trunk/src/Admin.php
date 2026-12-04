@@ -351,15 +351,17 @@ class Admin {
 	public function staff_member_custom_columns( $cols ) {
 
 		$cols = array(
-			'cb'                  => '<input type="checkbox" />',
-			'id'                  => __( 'Staff ID', 'simple-staff-list' ),
-			'title'               => __( 'Name', 'simple-staff-list' ),
-			'photo'               => __( 'Photo', 'simple-staff-list' ),
-			'_staff_member_title' => __( 'Position', 'simple-staff-list' ),
-			'_staff_member_email' => __( 'Email', 'simple-staff-list' ),
-			'_staff_member_phone' => __( 'Phone', 'simple-staff-list' ),
-			'_staff_member_bio'   => __( 'Bio', 'simple-staff-list' ),
+			'cb'    => '<input type="checkbox" />',
+			'id'    => __( 'Staff ID', 'simple-staff-list' ),
+			'title' => __( 'Name', 'simple-staff-list' ),
+			'photo' => __( 'Photo', 'simple-staff-list' ),
 		);
+
+		foreach ( Fields::all() as $key => $field ) {
+			if ( null !== $field['column'] ) {
+				$cols[ $key ] = $field['column']['label'];
+			}
+		}
 
 		return $cols;
 	}
@@ -373,61 +375,33 @@ class Admin {
 
 		global $post;
 
-		$custom              = get_post_custom( $post->ID );
-		$_staff_member_title = isset( $custom['_staff_member_title'][0] ) ? $custom['_staff_member_title'][0] : '';
-		$_staff_member_email = isset( $custom['_staff_member_email'][0] ) ? $custom['_staff_member_email'][0] : '';
-		$_staff_member_phone = isset( $custom['_staff_member_phone'][0] ) ? $custom['_staff_member_phone'][0] : '';
-		$_staff_member_fb    = isset( $custom['_staff_member_fb'][0] ) ? $custom['_staff_member_fb'][0] : '';
-		$_staff_member_tw    = isset( $custom['_staff_member_tw'][0] ) ? $custom['_staff_member_tw'][0] : '';
+		$values = Fields::values( get_post_custom( $post->ID ) );
 		?>
 
 		<div class="sslp_admin_wrap">
-			<label for="_staff_member_title">
-				<?php esc_html_e( 'Position:', 'simple-staff-list' ); ?>
-				<input type="text"
-						name="_staff_member_title"
-						id="_staff_member_title"
-						placeholder="<?php esc_attr_e( 'Staff Member\'s Position', 'simple-staff-list' ); ?>"
-						value="<?php echo esc_attr( $_staff_member_title ); ?>"/>
+			<?php
+			foreach ( Fields::all() as $key => $field ) :
+				if ( null === $field['input'] ) {
+					continue;
+				}
+				$input = $field['input'];
+				$type  = is_string( $input['type'] ) ? $input['type'] : call_user_func( $input['type'], $values[ $key ] );
+				?>
+			<label for="<?php echo esc_attr( $key ); ?>">
+				<?php echo esc_html( $field['label'] ); ?>
+				<input type="<?php echo esc_attr( $type ); ?>"
+						<?php if ( isset( $input['inputmode'] ) ) : ?>
+						inputmode="<?php echo esc_attr( $input['inputmode'] ); ?>"
+						<?php endif; ?>
+						name="<?php echo esc_attr( $key ); ?>"
+						id="<?php echo esc_attr( $key ); ?>"
+						placeholder="<?php echo esc_attr( $field['placeholder'] ); ?>"
+						value="<?php echo call_user_func( $input['value'], $values[ $key ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The field's value callback escapes it. ?>"/>
 			</label>
-			<label for="_staff_member_email">
-				<?php esc_html_e( 'Email:', 'simple-staff-list' ); ?>
-				<?php // An older saved value that isn't a valid email would fail the email field's validation and block saving, so keep a text field for it. ?>
-				<input type="<?php echo ( '' === $_staff_member_email || is_email( $_staff_member_email ) ) ? 'email' : 'text'; ?>"
-						name="_staff_member_email"
-						id="_staff_member_email"
-						placeholder="<?php esc_attr_e( 'Staff Member\'s Email', 'simple-staff-list' ); ?>"
-						value="<?php echo esc_attr( $_staff_member_email ); ?>"/>
-			</label>
-			<label for="_staff_member_phone">
-				<?php esc_html_e( 'Phone:', 'simple-staff-list' ); ?>
-				<input type="tel"
-						name="_staff_member_phone"
-						id="_staff_member_phone"
-						placeholder="<?php esc_attr_e( 'Staff Member\'s Phone', 'simple-staff-list' ); ?>"
-						value="<?php echo esc_attr( $_staff_member_phone ); ?>"/>
-			</label>
-			<label for="_staff_member_fb">
-				<?php esc_html_e( 'Facebook URL:', 'simple-staff-list' ); ?>
-				<?php // A text field with the URL keyboard, not type="url": "facebook.com/name" is accepted and saved with https:// added. ?>
-				<input type="text"
-						inputmode="url"
-						name="_staff_member_fb"
-						id="_staff_member_fb"
-						placeholder="<?php esc_attr_e( 'Staff Member\'s Facebook URL', 'simple-staff-list' ); ?>"
-						value="<?php echo esc_url( sslp_add_url_scheme( $_staff_member_fb ) ); ?>"/>
-			</label>
-			<label for="_staff_member_tw">
-				<?php esc_html_e( 'Twitter Username:', 'simple-staff-list' ); ?>
-				<input type="text"
-						name="_staff_member_tw"
-						id="_staff_member_tw"
-						placeholder="<?php esc_attr_e( 'Staff Member\'s Twitter Name', 'simple-staff-list' ); ?>"
-						value="<?php echo esc_attr( $_staff_member_tw ); ?>"/>
-			</label>
-			
+			<?php endforeach; ?>
+
 			<?php do_action( 'sslp_after_staff_member_admin_fields', absint( $post->ID ) ); ?>
-			
+
 		</div>
 		<?php
 
@@ -476,34 +450,35 @@ class Admin {
 
 		global $post;
 
-		$custom              = get_post_custom();
-		$_staff_member_title = isset( $custom['_staff_member_title'][0] ) ? $custom['_staff_member_title'][0] : '';
-		$_staff_member_email = isset( $custom['_staff_member_email'][0] ) ? $custom['_staff_member_email'][0] : '';
-		$_staff_member_phone = isset( $custom['_staff_member_phone'][0] ) ? $custom['_staff_member_phone'][0] : '';
-		$_staff_member_bio   = isset( $custom['_staff_member_bio'][0] ) ? $custom['_staff_member_bio'][0] : '';
-
 		switch ( $column ) {
 			case 'id':
 				echo esc_html( $post->ID );
-				break;
+				return;
 			case 'photo':
 				if ( has_post_thumbnail() ) {
 					echo get_the_post_thumbnail( $post->ID, array( 75, 75 ) );
 				}
+				return;
+		}
+
+		$fields = Fields::all();
+
+		if ( ! isset( $fields[ $column ]['column'] ) ) {
+			return;
+		}
+
+		$value = Fields::values( get_post_custom() )[ $column ];
+
+		switch ( $fields[ $column ]['column']['display'] ) {
+			case 'email':
+				echo '<a href="mailto:' . esc_attr( $value ) . '">' . esc_html( $value ) . '</a>';
 				break;
-			case '_staff_member_title':
-				echo esc_html( $_staff_member_title );
-				break;
-			case '_staff_member_email':
-				echo '<a href="mailto:' . esc_attr( $_staff_member_email ) . '">' . esc_html( $_staff_member_email ) . '</a>';
-				break;
-			case '_staff_member_phone':
-				echo esc_html( $_staff_member_phone );
-				break;
-			case '_staff_member_bio':
+			case 'excerpt':
 				// The excerpt is HTML (the_excerpt adds <p>), so strip it to plain text rather than showing the tags.
-				echo esc_html( wp_strip_all_tags( $this->get_staff_bio_excerpt( $_staff_member_bio, 10 ) ) );
+				echo esc_html( wp_strip_all_tags( $this->get_staff_bio_excerpt( $value, 10 ) ) );
 				break;
+			default:
+				echo esc_html( $value );
 		}
 
 	}
@@ -538,37 +513,14 @@ class Admin {
 			return;
 		}
 
-		update_post_meta(
-			$post->ID,
-			'_staff_member_bio',
-			isset( $_POST['_staff_member_bio'] ) ? wp_kses( $_POST['_staff_member_bio'], apply_filters( 'sslp_staff_member_bio_kses_allowed_html', 'post' ) ) : ''
-		);
-		update_post_meta(
-			$post->ID,
-			'_staff_member_title',
-			isset( $_POST['_staff_member_title'] ) ? sanitize_text_field( $_POST['_staff_member_title'] ) : ''
-		);
-		update_post_meta(
-			$post->ID,
-			'_staff_member_email',
-			isset( $_POST['_staff_member_email'] ) ? sanitize_email( $_POST['_staff_member_email'] ) : ''
-		);
-		update_post_meta(
-			$post->ID,
-			'_staff_member_phone',
-			isset( $_POST['_staff_member_phone'] ) ? sanitize_text_field( $_POST['_staff_member_phone'] ) : ''
-		);
-		update_post_meta(
-			$post->ID,
-			'_staff_member_fb',
-			isset( $_POST['_staff_member_fb'] ) ? esc_url_raw( sslp_add_url_scheme( $_POST['_staff_member_fb'] ) ) : ''
-		);
-		update_post_meta(
-			$post->ID,
-			'_staff_member_tw',
-			isset( $_POST['_staff_member_tw'] ) ? sanitize_text_field( $_POST['_staff_member_tw'] ) : ''
-		);
-		
+		foreach ( Fields::in_save_order() as $key => $field ) {
+			update_post_meta(
+				$post->ID,
+				$key,
+				isset( $_POST[ $key ] ) ? call_user_func( $field['sanitize'], $_POST[ $key ] ) : ''
+			);
+		}
+
 		do_action( 'sslp_save_staff_member_details', absint( $post->ID ), $_POST );
 
 	}
@@ -690,14 +642,11 @@ class Admin {
 		}
 
 		// The plugin's own fields, in the order earlier exports usually listed them.
-		$meta_keys = array(
-			'_staff_member_bio',
-			'_staff_member_title',
-			'_staff_member_email',
-			'_staff_member_phone',
-			'_staff_member_fb',
-			'_staff_member_tw',
-		);
+		$headers = array();
+		foreach ( Fields::in_save_order() as $key => $field ) {
+			$headers[ $key ] = $field['export_header'];
+		}
+		$meta_keys = array_keys( $headers );
 
 		// Extra fields saved through the sslp_save_staff_member_details hook get their own columns.
 		// They're collected from every staff member so each row has the same columns.
@@ -715,7 +664,7 @@ class Admin {
 
 		$header = array( 'Staff Member Name', 'Staff Member Image URL' );
 		foreach ( $meta_keys as $key ) {
-			$header[] = ucwords( trim( str_replace( '_', ' ', $key ) ) );
+			$header[] = isset( $headers[ $key ] ) ? $headers[ $key ] : ucwords( trim( str_replace( '_', ' ', $key ) ) );
 		}
 		$header[] = 'Groups';
 

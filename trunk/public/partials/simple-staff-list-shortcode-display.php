@@ -31,6 +31,8 @@
 
 	$use_external_css = get_option( '_staff_listing_write_external_css' );
 
+	$fields = SimpleStaffList\Fields::all();
+
 	/**
 	 * Set up our WP_Query
 	 */
@@ -134,16 +136,6 @@
 			$name            = get_the_title();
 			$name_formatted  = '<h3 class="staff-member-name">' . esc_html( $name ) . '</h3>';
 			$name_slug       = basename( get_permalink() );
-			$title           = isset( $custom['_staff_member_title'][0] ) ? $custom['_staff_member_title'][0] : '';
-			$title_formatted = '' !== $title ? '<h4 class="staff-member-position">' . esc_html( $title ) . '</h4>' : '';
-			$email           = isset( $custom['_staff_member_email'][0] ) ? $custom['_staff_member_email'][0] : '';
-			$phone           = isset( $custom['_staff_member_phone'][0] ) ? $custom['_staff_member_phone'][0] : '';
-			$bio             = isset( $custom['_staff_member_bio'][0] ) ? $custom['_staff_member_bio'][0] : '';
-			$fb_url          = isset( $custom['_staff_member_fb'][0] ) ? $custom['_staff_member_fb'][0] : '';
-			$tw_url          = isset( $custom['_staff_member_tw'][0] ) && '' !== $custom['_staff_member_tw'][0] ? 'https://twitter.com/' . $custom['_staff_member_tw'][0] : '';
-			$email_mailto    = '' !== $email ? '<a class="staff-member-email" href="mailto:' . esc_attr( antispambot( $email ) ) . '" title="Email ' . esc_attr( $name ) . '">' . esc_html( antispambot( $email ) ) . '</a>' : '';
-			$email_nolink    = '' !== $email ? antispambot( $email ) : '';
-
 			if ( has_post_thumbnail() ) {
 
 				$image_size = apply_filters( 'sslp_set_staff_image_size', $atts['image_size'], $post->ID );
@@ -161,13 +153,43 @@
 
 			}
 
-			$bio_format = '' !== $bio ? '<div class="staff-member-bio">' . wp_kses( wpautop( $bio ), apply_filters( 'sslp_staff_member_bio_kses_allowed_html', 'post' ) ) . '</div>' : '';
+			// Each tag's value, by tag. The built-in name and photo tags first, then each field's.
+			$single_values    = array(
+				'[staff-name]'      => esc_html( $name ),
+				'[staff-name-slug]' => esc_attr( $name_slug ),
+				'[staff-photo-url]' => esc_url( $photo_url ),
+			);
+			$formatted_values = array(
+				'[staff-name-formatted]' => $name_formatted,
+				'[staff-photo]'          => $photo,
+			);
+
+			foreach ( $fields as $key => $field ) {
+				$value = isset( $custom[ $key ][0] ) ? $custom[ $key ][0] : '';
+
+				if ( null !== $field['formatted_tag'] ) {
+					$formatted_values[ $field['formatted_tag'] ] = call_user_func( $field['formatted_value'], $value, $name );
+				}
+				if ( null !== $field['tag'] ) {
+					$single_values[ $field['tag'] ] = call_user_func( $field['tag_value'], $value );
+				}
+			}
+
+			// The filters get the values as a list, in the fixed tag order (callbacks read them by index).
+			$replace_single_values = array();
+			foreach ( SimpleStaffList\Fields::SINGLE_TAGS as $tag ) {
+				$replace_single_values[] = $single_values[ $tag ];
+			}
+			$replace_formatted_values = array();
+			foreach ( SimpleStaffList\Fields::FORMATTED_TAGS as $tag ) {
+				$replace_formatted_values[] = $formatted_values[ $tag ];
+			}
 
 			$accepted_single_tags  = $default_tags;
-			$replace_single_values = apply_filters( 'sslp_replace_single_values_filter', array( esc_html( $name ), esc_attr( $name_slug ), esc_url( $photo_url ), esc_html( $title ), esc_html( $email_nolink ), esc_html( $phone ), wp_kses( $bio, apply_filters( 'sslp_staff_member_bio_kses_allowed_html', 'post' ) ), esc_url( sslp_add_url_scheme( $fb_url ) ), esc_url( $tw_url ) ), $post->ID );
+			$replace_single_values = apply_filters( 'sslp_replace_single_values_filter', $replace_single_values, $post->ID );
 
 			$accepted_formatted_tags  = $default_formatted_tags;
-			$replace_formatted_values = apply_filters( 'sslp_replace_formatted_values_filter', array( $name_formatted, $title_formatted, $photo, $email_mailto, $bio_format ), $post->ID );
+			$replace_formatted_values = apply_filters( 'sslp_replace_formatted_values_filter', $replace_formatted_values, $post->ID );
 
 			$loop_markup = str_replace( $accepted_single_tags, $replace_single_values, $loop_markup );
 			$loop_markup = str_replace( $accepted_formatted_tags, $replace_formatted_values, $loop_markup );

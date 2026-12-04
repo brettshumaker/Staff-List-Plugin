@@ -40,26 +40,10 @@ class Activator {
 
 		$default_css = "/*  div wrapped around entire staff list  */\n    div.staff-member-listing {\n}\n/*  div wrapped around each staff member  */\ndiv.staff-member {\n    padding-bottom: 2em;\n    border-bottom: thin dotted #aaa;\n}\n/*  Even staff member  */\ndiv.staff-member.even {\n}\n/*  Odd staff member  */\ndiv.staff-member.odd {\n    margin-top: 2em;\n}\n/*  Last staff member  */\ndiv.staff-member.last {\n    padding-bottom: 0;\n    border: none;\n}\n/*  Wrap around staff info  */\n.staff-member-info-wrap {\n    float: left;\n    width: 70%;\n    margin-left: 3%;\n}\n/*  [staff-bio-formatted]  */\ndiv.staff-member-bio {\n}\n/*  p tags within [staff-bio-formatted]  */\ndiv.staff-member-bio p {\n}\n/*  [staff-photo]  */\nimg.staff-member-photo {\n    float: left;\n}\n/*  [staff-email-link]  */\n.staff-member-email {\n}\n/*  [staff-name-formatted]  */\ndiv.staff-member-listing h3.staff-member-name {\n    margin: 0;\n}\n/*  [staff-position-formatted]  */\ndiv.staff-member-listing h4.staff-member-position {\n    margin: 0;\n    font-style: italic;\n}\n/* Clearfix for div.staff-member */\ndiv.staff-member:after {\n    content: \"\";\n    display: block;\n    clear: both;\n}\n/* Clearfix for <= IE7 */\n* html div.staff-member { height: 1%; }\ndiv.staff-member { display: block; }\n";
 
-		$default_tags       = array(
-			'[staff-name]',
-			'[staff-name-slug]',
-			'[staff-photo-url]',
-			'[staff-position]',
-			'[staff-email]',
-			'[staff-phone]',
-			'[staff-bio]',
-			'[staff-facebook]',
-			'[staff-twitter]',
-		);
+		$default_tags       = Fields::SINGLE_TAGS;
 		$default_tag_string = implode( ', ', $default_tags );
 
-		$default_formatted_tags       = array(
-			'[staff-name-formatted]',
-			'[staff-position-formatted]',
-			'[staff-photo]',
-			'[staff-email-link]',
-			'[staff-bio-formatted]',
-		);
+		$default_formatted_tags       = Fields::FORMATTED_TAGS;
 		$default_formatted_tag_string = implode( ', ', $default_formatted_tags );
 
 		$default_slug          = 'staff-members';
