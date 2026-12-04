@@ -10,17 +10,19 @@
  * @since      2.2.6
  *
  * @package    Simple_Staff_List
- * @subpackage Simple_Staff_List/includes
+ * @subpackage Simple_Staff_List/src
  */
+
+namespace SimpleStaffList;
 
 /**
  * Runs one-time upgrade steps when the plugin is updated.
  *
  * @since      2.2.6
  * @package    Simple_Staff_List
- * @subpackage Simple_Staff_List/includes
+ * @subpackage Simple_Staff_List/src
  */
-class Simple_Staff_List_Upgrader {
+class Upgrader {
 
 	/**
 	 * Option that stores the last plugin version whose upgrade steps ran.
@@ -109,16 +111,12 @@ class Simple_Staff_List_Upgrader {
 	}
 
 	/**
-	 * Delete a file, using wp_delete_file() where it exists (WordPress 4.2+).
+	 * Delete a file.
 	 *
 	 * @since 2.2.6
 	 * @param string $file Absolute path to the file.
 	 */
 	private function delete_file( $file ) {
-		if ( function_exists( 'wp_delete_file' ) ) {
-			wp_delete_file( $file );
-		} else {
-			@unlink( $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink -- Fallback for WordPress before 4.2.
-		}
+		wp_delete_file( $file );
 	}
 }

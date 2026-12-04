@@ -6,8 +6,10 @@
  * @since      1.17
  *
  * @package    Simple_Staff_List
- * @subpackage Simple_Staff_List/public
+ * @subpackage Simple_Staff_List/src
  */
+
+namespace SimpleStaffList;
 
 /**
  * The public-facing functionality of the plugin.
@@ -16,10 +18,10 @@
  * enqueue the admin-specific stylesheet and JavaScript.
  *
  * @package    Simple_Staff_List
- * @subpackage Simple_Staff_List/public
+ * @subpackage Simple_Staff_List/src
  * @author     Brett Shumaker <brettshumaker@gmail.com>
  */
-class Simple_Staff_List_Public {
+class Frontend {
 
 	/**
 	 * The ID of this plugin.
@@ -90,7 +92,7 @@ class Simple_Staff_List_Public {
 
 		wp_enqueue_style(
 			$this->plugin_name,
-			plugin_dir_url( __FILE__ ) . 'css/simple-staff-list-public.css',
+			STAFFLIST_URI . 'public/css/simple-staff-list-public.css',
 			array(),
 			$this->version,
 			'all'
@@ -114,8 +116,6 @@ class Simple_Staff_List_Public {
 	 * @since 1.17
 	 */
 	public function staff_member_init() {
-
-		global $wp_version;
 
 		// Get user options for post type labels.
 		if ( ! get_option( '_staff_listing_custom_slug' ) ) {
@@ -200,13 +200,6 @@ class Simple_Staff_List_Public {
 			'menu_icon'           => 'dashicons-groups',
 		);
 
-		/**
-		 * Removing this version check - only 4.7% of WordPress installs are now at or below version 3.8.
-		 */
-		// if ( version_compare( $wp_version, '3.8', '>=' ) ) {
-		// 	$args['menu_icon'] = 'dashicons-groups';
-		// }
-
 		// Register post type.
 		register_post_type( 'staff-member', $args );
 
@@ -276,7 +269,7 @@ class Simple_Staff_List_Public {
 		global $sslp_sc_output;
 
 		$this->simple_staff_list_shortcode_atts = shortcode_atts( $this->simple_staff_list_shortcode_atts_defaults, $atts, 'simple-staff-list' );
-		include 'partials/simple-staff-list-shortcode-display.php';
+		include STAFFLIST_PATH . 'public/partials/simple-staff-list-shortcode-display.php';
 		return $sslp_sc_output;
 
 	}
