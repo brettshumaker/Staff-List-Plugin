@@ -20,8 +20,8 @@
 	$order      = $atts['order'];
 
 	// Get Template and CSS.
-	$custom_html            = stripslashes_deep( get_option( '_staff_listing_custom_html' ) );
-	$custom_css             = stripslashes_deep( get_option( '_staff_listing_custom_css' ) );
+	$custom_html            = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'template' ) );
+	$custom_css             = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'css' ) );
 	$default_tags           = get_option( '_staff_listing_default_tags' );
 	$default_formatted_tags = get_option( '_staff_listing_default_formatted_tags' );
 	$output                 = '';
@@ -29,7 +29,7 @@
 	$order                  = strtoupper( $order );
 	$staff                  = '';
 
-	$use_external_css = get_option( '_staff_listing_write_external_css' );
+	$use_external_css = SimpleStaffList\Settings::legacy_value( 'css_output' );
 
 	$fields = SimpleStaffList\Fields::all();
 

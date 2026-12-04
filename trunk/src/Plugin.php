@@ -67,6 +67,14 @@ class Plugin {
 	private $upgrader;
 
 	/**
+	 * Keeps sslp_settings in step with the old options.
+	 *
+	 * @since    3.0
+	 * @var      Settings
+	 */
+	private $settings;
+
+	/**
 	 * Public-facing functionality.
 	 *
 	 * @since    3.0
@@ -96,6 +104,8 @@ class Plugin {
 
 		// Activation doesn't run on plugin updates, so run upgrade steps on admin_init.
 		$this->upgrader = new Upgrader( $this->get_version() );
+
+		$this->settings = new Settings();
 
 		$this->frontend = new Frontend( $this->get_plugin_name(), $this->get_version() );
 
@@ -159,6 +169,13 @@ class Plugin {
 
 		// Upgrades.
 		add_action( 'admin_init', array( $this->upgrader, 'maybe_upgrade' ) );
+
+		// Settings: copy every change to the old options into sslp_settings, including changes
+		// made while the site ran 2.2.x (synced on the next admin page load).
+		add_action( 'admin_init', array( $this->settings, 'sync_legacy_options' ) );
+		add_action( 'added_option', array( $this->settings, 'mirror_added_option' ), 10, 2 );
+		add_action( 'updated_option', array( $this->settings, 'mirror_updated_option' ), 10, 3 );
+		add_action( 'deleted_option', array( $this->settings, 'mirror_deleted_option' ) );
 
 		// Admin actions.
 		add_action( 'admin_enqueue_scripts', array( $this->admin, 'enqueue_styles' ) );

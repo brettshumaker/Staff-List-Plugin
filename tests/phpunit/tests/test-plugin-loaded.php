@@ -117,7 +117,7 @@ class SSLP_Test_Plugin_Loaded extends SSLP_UnitTestCase {
 	 * find the object with `instanceof` and the pre-3.0 class name, so those (and the accepted
 	 * arguments) must not change.
 	 *
-	 * @return array Hook name, pre-3.0 class name, method, priority, accepted arguments.
+	 * @return array Hook name, pre-3.0 class name (the 3.0 name for classes added in 3.0), method, priority, accepted arguments.
 	 */
 	public function data_hooks() {
 		return array(
@@ -129,6 +129,11 @@ class SSLP_Test_Plugin_Loaded extends SSLP_UnitTestCase {
 			array( 'plugins_loaded', 'Simple_Staff_List_I18n', 'load_plugin_textdomain', 10, 1 ),
 			// Upgrades.
 			array( 'admin_init', 'Simple_Staff_List_Upgrader', 'maybe_upgrade', 10, 1 ),
+			// Settings (3.0; no pre-3.0 class name).
+			array( 'admin_init', 'SimpleStaffList\Settings', 'sync_legacy_options', 10, 1 ),
+			array( 'added_option', 'SimpleStaffList\Settings', 'mirror_added_option', 10, 2 ),
+			array( 'updated_option', 'SimpleStaffList\Settings', 'mirror_updated_option', 10, 3 ),
+			array( 'deleted_option', 'SimpleStaffList\Settings', 'mirror_deleted_option', 10, 1 ),
 			// Admin actions.
 			array( 'admin_enqueue_scripts', 'Simple_Staff_List_Admin', 'enqueue_styles', 10, 1 ),
 			array( 'admin_enqueue_scripts', 'Simple_Staff_List_Admin', 'enqueue_scripts', 10, 1 ),

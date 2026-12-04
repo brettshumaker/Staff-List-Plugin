@@ -49,6 +49,8 @@ Alright, here's a few things to try:
 
 = 3.0 =
 - CHANGED: Simple Staff List now needs PHP 7.4 or newer and WordPress 6.5 or newer. Sites on older versions stay on the 2.2.x releases.
+- NEW: A "Staff list design" switch on the Options page, to choose between the classic design and the updated one. Sites updating from 2.x keep the classic design; new installs start on the updated one. You can switch either way at any time.
+- DEVELOPERS: Settings are also stored in a new `sslp_settings` option. The `_staff_listing_*` options are still saved and read as before, so going back to 2.2.x keeps your current settings.
 - DEVELOPERS: The plugin's classes moved to the `SimpleStaffList` namespace in the `src/` folder. The old class names, such as `Simple_Staff_List_Public`, still work. `Simple_Staff_List_Loader` and `Simple_Staff_List::get_loader()` were removed. The old class files (`includes/class-simple-staff-list*.php`, `admin/class-simple-staff-list-admin.php` and `public/class-simple-staff-list-public.php`) no longer exist, so code that loads them directly needs updating.
 
 = 2.2.8 =

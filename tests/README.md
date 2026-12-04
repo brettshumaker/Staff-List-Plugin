@@ -69,9 +69,9 @@ Every difference should match a changelog line.
 - `bootstrap.php`: loads WordPress's test library, then the plugin, then runs its activation.
 - `wp-tests-config.php`: database and path settings (read from the environment).
 - `phpunit/includes/class-sslp-unit-test-case.php`: the base test cases (`SSLP_UnitTestCase`, and `SSLP_Ajax_UnitTestCase` for admin-ajax handlers) and shared helpers such as `create_staff_member()`, `render_shortcode()`, `render_admin_page()` and `use_pretty_permalinks()`.
-- `phpunit/tests/test-*.php`: the tests, one file per area (shortcode, saving, admin screens and pages, each Ajax handler, lifecycle, post type, templates, hook wiring, the autoloader and old class names, and the field registry).
+- `phpunit/tests/test-*.php`: the tests, one file per area (shortcode, saving, admin screens and pages, each Ajax handler, lifecycle, post type, templates, hook wiring, the autoloader and old class names, the field registry, and settings, upgrades and the output switch).
 - `phpunit/snapshots/`: saved shortcode output.
-- `phpunit/fixtures/`: other expected values, such as the default CSS and the Staff Member Info meta box markup (`field-registry/`, captured from the code before the field registry).
+- `phpunit/fixtures/`: other expected values, such as the default CSS and the Staff Member Info meta box markup (`field-registry/`, captured from the code before the field registry), and the Options and Templates pages as they were before 3.0 (`settings/`).
 
 ## On GitHub
 
