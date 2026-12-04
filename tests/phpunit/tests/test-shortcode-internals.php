@@ -1,0 +1,370 @@
+<?php
+/**
+ * [simple-staff-list] internals: the filters it runs, the values they get, and how the
+ * output is returned.
+ *
+ * The filter fixtures in fixtures/shortcode-filters/ were captured from the 2.2.8 shortcode
+ * code (before the 3.0 tag registry). They record every plugin filter the shortcode runs, in
+ * order, with exactly the arguments it passes, so a refactor can't change what site code
+ * hooked to them receives. Never regenerate them to make a test pass.
+ *
+ * @package Simple_Staff_List
+ */
+
+/**
+ * Shortcode internals tests.
+ *
+ * @group shortcode
+ * @group filter-pins
+ */
+class SSLP_Test_Shortcode_Internals extends SSLP_UnitTestCase {
+
+	/**
+	 * The template with every tag, as in the snapshot tests.
+	 */
+	const ALL_TAGS_TEMPLATE = '[staff_loop]<div>[staff-name]|[staff-name-slug]|[staff-photo-url]|[staff-position]|[staff-email]|[staff-phone]|[staff-bio]|[staff-facebook]|[staff-twitter]</div>[staff-name-formatted][staff-position-formatted][staff-photo][staff-email-link][staff-bio-formatted][/staff_loop]';
+
+	/**
+	 * The filters recorded: the plugin's own, plus the core shortcode_atts one it runs.
+	 */
+	const RECORDED_FILTERS = array(
+		'shortcode_atts_simple-staff-list',
+		'sslp_query_args',
+		'sslp_set_staff_image_size',
+		'sslp_staff_member_bio_kses_allowed_html',
+		'sslp_replace_single_values_filter',
+		'sslp_replace_formatted_values_filter',
+		'sslp_single_loop_markup_filter',
+	);
+
+	/**
+	 * Staff member post IDs by label, for making recorded IDs stable.
+	 *
+	 * @var int[]
+	 */
+	private $staff = array();
+
+	public function set_up() {
+		parent::set_up();
+
+		$this->use_pretty_permalinks();
+		$this->set_template( self::ALL_TAGS_TEMPLATE );
+
+		$this->get_or_create_group( 'Leadership' );
+
+		$this->staff['jane'] = $this->create_staff_member(
+			array(
+				'name'       => 'Jane "JD" <b>Doe</b> & Co',
+				'slug'       => 'jane-doe',
+				'menu_order' => 0,
+				'position'   => 'Director <b>"Lead"</b> & O\'Brien',
+				'email'      => 'jane.doe+staff@example.com',
+				'phone'      => '+1 (555) <b>123</b>',
+				'bio'        => "First line.\n\n<strong>Bold</strong> & <custom-tag>unknown</custom-tag><a href=\"https://example.com\" data-x=\"1\">link</a>",
+				'facebook'   => 'facebook.com/janedoe',
+				'twitter'    => 'jane"doe<b>',
+				'groups'     => array( 'Leadership' ),
+				'photo'      => true,
+			)
+		);
+
+		$this->staff['empty'] = $this->create_staff_member(
+			array(
+				'name'       => 'No Meta',
+				'slug'       => 'no-meta',
+				'menu_order' => 1,
+				'groups'     => array( 'Leadership' ),
+			)
+		);
+
+		$this->staff['bad-email'] = $this->create_staff_member(
+			array(
+				'name'       => 'Old Data',
+				'slug'       => 'old-data',
+				'menu_order' => 2,
+				'email'      => 'not an email <i>',
+				'facebook'   => 'www.facebook.com/old data',
+				'bio'        => 'Bio only',
+			)
+		);
+	}
+
+	/*
+	 * Filter pins.
+	 */
+
+	/**
+	 * Shortcode cases for the filter pins.
+	 *
+	 * @return array
+	 */
+	public function data_filter_cases() {
+		return array(
+			'default'   => array( 'default', '' ),
+			'all-atts'  => array( 'all-atts', 'group="Leadership" order="desc" wrap_class="extra" image_size="thumbnail"' ),
+			'one-by-id' => array( 'one-by-id', 'id="{jane}"' ),
+		);
+	}
+
+	/**
+	 * Every plugin filter gets exactly the arguments, in exactly the order, that 2.2.8 passed.
+	 *
+	 * @dataProvider data_filter_cases
+	 *
+	 * @param string $name       Fixture name.
+	 * @param string $att_string Shortcode attributes.
+	 */
+	public function test_filters_receive_the_same_arguments_in_the_same_order( $name, $att_string ) {
+		update_option( '_staff_listing_write_external_css', 'no' );
+
+		$calls = $this->record_filter_calls(
+			function () use ( $att_string ) {
+				return $this->render_shortcode( str_replace( '{jane}', $this->staff['jane'], $att_string ) );
+			}
+		);
+
+		$this->assertMatchesFixture( $name, $calls );
+	}
+
+	/**
+	 * The output for these staff members, with harder values than the snapshot tests use.
+	 *
+	 * @dataProvider data_filter_cases
+	 *
+	 * @param string $name       Fixture name.
+	 * @param string $att_string Shortcode attributes.
+	 */
+	public function test_output_matches_the_fixture( $name, $att_string ) {
+		update_option( '_staff_listing_write_external_css', 'no' );
+
+		$output = $this->render_shortcode( str_replace( '{jane}', $this->staff['jane'], $att_string ) );
+		$output = $this->stabilize( $output );
+
+		$this->assertMatchesFixture( $name, $output, 'html' );
+	}
+
+	/*
+	 * Returned output and the $sslp_sc_output global.
+	 */
+
+	public function test_shortcode_returns_its_output_and_sets_the_global_to_it() {
+		$GLOBALS['sslp_sc_output'] = 'stale';
+
+		$output = $this->render_shortcode();
+
+		$this->assertStringContainsString( '<div class="staff-member-listing ">', $output );
+		$this->assertSame( $output, $GLOBALS['sslp_sc_output'] );
+	}
+
+	public function test_callback_returns_the_output_as_a_string() {
+		update_option( '_staff_listing_write_external_css', 'yes' );
+
+		$output = $this->get_public()->staff_member_simple_staff_list_shortcode_callback( array( 'id' => (string) $this->staff['empty'] ) );
+
+		$this->assertIsString( $output );
+		$this->assertStringStartsWith( '<div class="staff-member-listing ">', $output );
+		$this->assertSame( $output, $GLOBALS['sslp_sc_output'] );
+	}
+
+	public function test_callback_with_no_attributes_uses_the_defaults() {
+		update_option( '_staff_listing_write_external_css', 'yes' );
+
+		$expected = $this->stabilize( $this->render_shortcode() );
+
+		$this->assertSame( $expected, $this->stabilize( $this->get_public()->staff_member_simple_staff_list_shortcode_callback() ) );
+		$this->assertSame( $expected, $this->stabilize( $this->get_public()->staff_member_simple_staff_list_shortcode_callback( '' ) ) );
+	}
+
+	public function test_global_is_an_empty_string_when_nothing_is_listed() {
+		update_option( '_staff_listing_write_external_css', 'yes' );
+		$GLOBALS['sslp_sc_output'] = 'stale';
+
+		$this->assertSame( '', $this->render_shortcode( 'group="nobody"' ) );
+		$this->assertSame( '', $GLOBALS['sslp_sc_output'] );
+	}
+
+	public function test_global_holds_the_last_shortcodes_output() {
+		update_option( '_staff_listing_write_external_css', 'yes' );
+
+		$first  = $this->render_shortcode( 'id="' . $this->staff['jane'] . '"' );
+		$second = $this->render_shortcode( 'id="' . $this->staff['empty'] . '"' );
+
+		$this->assertNotSame( $first, $second );
+		$this->assertSame( $second, $GLOBALS['sslp_sc_output'] );
+	}
+
+	public function test_global_can_be_read_by_code_hooked_after_the_shortcode() {
+		update_option( '_staff_listing_write_external_css', 'yes' );
+		$seen = null;
+		$hook = function ( $output, $tag ) use ( &$seen ) {
+			if ( 'simple-staff-list' === $tag ) {
+				$seen = $GLOBALS['sslp_sc_output'];
+			}
+			return $output;
+		};
+		add_filter( 'do_shortcode_tag', $hook, 10, 2 );
+
+		$output = $this->render_shortcode();
+
+		$this->assertSame( $output, $seen );
+	}
+
+	/*
+	 * Parser behavior that the tag registry must keep.
+	 */
+
+	public function test_a_tag_inside_an_earlier_tags_value_is_replaced_too() {
+		// str_replace() works through the tags in order, so a value containing a later tag is
+		// replaced again. The formatted tags are replaced after all the single ones, so a single
+		// tag inside a formatted value (the email link's title) stays as it is.
+		$this->set_template( '[staff_loop][staff-name]/[staff-position-formatted]|[/staff_loop]' );
+		update_option( '_staff_listing_write_external_css', 'yes' );
+		$id = $this->create_staff_member(
+			array(
+				'name'     => '[staff-position] [staff-email-link] [staff-name-slug]',
+				'slug'     => 'tagged',
+				'position' => 'Boss [staff-name]',
+				'email'    => 'a@example.com',
+			)
+		);
+
+		$output = $this->decode_antispambot( $this->render_shortcode( 'id="' . $id . '"' ) );
+
+		$this->assertSame(
+			'<div class="staff-member-listing "><div class="staff-member even  last">'
+			. 'Boss [staff-name] <a class="staff-member-email" href="mailto:a@example.com" title="Email [staff-position] [staff-email-link] [staff-name-slug]">a@example.com</a> tagged'
+			. '/<h4 class="staff-member-position">Boss [staff-name]</h4>|'
+			. '</div> <!-- Close staff-member --></div> <!-- Close staff-member-listing -->',
+			$output
+		);
+	}
+
+	public function test_shortcodes_inside_values_are_run() {
+		add_shortcode(
+			'sslp_test_value',
+			function () {
+				return 'RAN';
+			}
+		);
+		$this->set_template( '[staff_loop][staff-position]|[/staff_loop]' );
+		update_option( '_staff_listing_write_external_css', 'yes' );
+		$id = $this->create_staff_member( array( 'position' => 'Lead [sslp_test_value]' ) );
+
+		$output = $this->render_shortcode( 'id="' . $id . '"' );
+		remove_shortcode( 'sslp_test_value' );
+
+		$this->assertStringContainsString( '>Lead RAN|</div>', $output );
+	}
+
+	/**
+	 * Run a callback and record each call to the recorded filters.
+	 *
+	 * @param callable $callback Code to run.
+	 * @return array Each call as array( filter name, arguments ), with IDs and URLs made stable.
+	 */
+	private function record_filter_calls( $callback ) {
+		$calls    = array();
+		$recorder = function ( $hook_name, ...$args ) use ( &$calls ) {
+			if ( in_array( $hook_name, self::RECORDED_FILTERS, true ) ) {
+				$calls[] = array( $hook_name, $args );
+			}
+		};
+
+		// "all" runs before any callback, with exactly the arguments apply_filters() was given.
+		add_action( 'all', $recorder, 10, 99 );
+		try {
+			$callback();
+		} finally {
+			remove_action( 'all', $recorder, 10 );
+		}
+
+		return array_map( array( $this, 'stabilize_call' ), $calls );
+	}
+
+	/**
+	 * Replace run-specific values in a recorded call: post IDs, upload paths, antispambot().
+	 *
+	 * @param array $call array( filter name, arguments ).
+	 * @return array
+	 */
+	private function stabilize_call( $call ) {
+		list( $hook_name, $args ) = $call;
+
+		$labels = array_flip( $this->staff );
+
+		// The post ID is the second argument of these filters.
+		if ( in_array( $hook_name, array( 'sslp_set_staff_image_size', 'sslp_replace_single_values_filter', 'sslp_replace_formatted_values_filter', 'sslp_single_loop_markup_filter' ), true ) ) {
+			$args[1] = isset( $labels[ $args[1] ] ) ? '{post:' . $labels[ $args[1] ] . '}' : $args[1];
+		}
+		if ( 'sslp_query_args' === $hook_name && isset( $args[0]['p'] ) && isset( $labels[ $args[0]['p'] ] ) ) {
+			$args[0]['p'] = '{post:' . $labels[ $args[0]['p'] ] . '}';
+		}
+		if ( 'shortcode_atts_simple-staff-list' === $hook_name ) {
+			foreach ( array( 0, 2 ) as $index ) {
+				if ( isset( $args[ $index ]['id'] ) && isset( $labels[ (int) $args[ $index ]['id'] ] ) ) {
+					$args[ $index ]['id'] = '{post:' . $labels[ (int) $args[ $index ]['id'] ] . '}';
+				}
+			}
+		}
+
+		array_walk_recursive(
+			$args,
+			function ( &$value ) {
+				if ( is_string( $value ) ) {
+					// antispambot() writes each character as itself or as a numeric entity, at
+					// random. Turn every ASCII numeric entity into the character, escaped as
+					// esc_html() escapes it, so both forms match. A character that was never
+					// escaped stays raw, so missing escaping still shows.
+					$value = preg_replace_callback(
+						'/&#0*(\d+);/',
+						function ( $m ) {
+							return (int) $m[1] < 128 ? htmlspecialchars( chr( (int) $m[1] ), ENT_QUOTES ) : $m[0];
+						},
+						$value
+					);
+					$value = preg_replace( '#/uploads/\d{4}/\d{2}/#', '/uploads/YYYY/MM/', $value );
+					$value = preg_replace( '#canola(?:-\d+)?(-\d+x\d+)?\.jpg#', 'canola$1.jpg', $value );
+				}
+			}
+		);
+
+		return array( $hook_name, $args );
+	}
+
+	/**
+	 * Make output stable between runs, as stabilize_call() does for recorded arguments.
+	 *
+	 * @param string $html Output.
+	 * @return string
+	 */
+	private function stabilize( $html ) {
+		return $this->stabilize_call( array( 'output', array( $html ) ) )[1][0];
+	}
+
+	/**
+	 * Compare recorded calls with a fixture file.
+	 *
+	 * A missing file is written outside CI (and the test marked incomplete), as the snapshot
+	 * tests do. There's deliberately no way to rewrite an existing one.
+	 *
+	 * @param string $name      Fixture name.
+	 * @param mixed  $actual    Recorded calls, or output.
+	 * @param string $extension 'json' for recorded calls (encoded here), 'html' for output.
+	 */
+	private function assertMatchesFixture( $name, $actual, $extension = 'json' ) {
+		$name = $name . '.' . $extension;
+		$file = SSLP_TESTS_DIR . '/phpunit/fixtures/shortcode-filters/' . $name;
+		if ( 'json' === $extension ) {
+			$actual = wp_json_encode( $actual, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "\n";
+		}
+
+		if ( ! file_exists( $file ) && ! getenv( 'CI' ) ) {
+			wp_mkdir_p( dirname( $file ) );
+			file_put_contents( $file, $actual ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			$this->markTestIncomplete( "Fixture $name was missing, so it was written. Review it and run the tests again." );
+		}
+
+		$this->assertFileExists( $file, "Fixture $name is missing." );
+		$this->assertSame( file_get_contents( $file ), $actual, "Differs from fixture $name." ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	}
+}

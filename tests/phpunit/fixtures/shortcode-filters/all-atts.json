@@ -1,0 +1,140 @@
+[
+    [
+        "shortcode_atts_simple-staff-list",
+        [
+            {
+                "id": "",
+                "group": "Leadership",
+                "wrap_class": "extra",
+                "order": "desc",
+                "image_size": "thumbnail"
+            },
+            {
+                "id": "",
+                "group": "",
+                "wrap_class": "",
+                "order": "ASC",
+                "image_size": "full"
+            },
+            {
+                "group": "Leadership",
+                "order": "desc",
+                "wrap_class": "extra",
+                "image_size": "thumbnail"
+            },
+            "simple-staff-list"
+        ]
+    ],
+    [
+        "sslp_query_args",
+        [
+            {
+                "posts_per_page": 100,
+                "orderby": "menu_order",
+                "post_status": "publish",
+                "order": "DESC",
+                "staff-member-group": "leadership"
+            },
+            "shortcode"
+        ]
+    ],
+    [
+        "sslp_staff_member_bio_kses_allowed_html",
+        [
+            "post"
+        ]
+    ],
+    [
+        "sslp_replace_single_values_filter",
+        [
+            [
+                "No Meta",
+                "no-meta",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+            ],
+            "{post:empty}"
+        ]
+    ],
+    [
+        "sslp_replace_formatted_values_filter",
+        [
+            [
+                "<h3 class=\"staff-member-name\">No Meta</h3>",
+                "",
+                "",
+                "",
+                ""
+            ],
+            "{post:empty}"
+        ]
+    ],
+    [
+        "sslp_single_loop_markup_filter",
+        [
+            "<div>No Meta|no-meta|||||||</div><h3 class=\"staff-member-name\">No Meta</h3>",
+            "{post:empty}"
+        ]
+    ],
+    [
+        "sslp_set_staff_image_size",
+        [
+            "thumbnail",
+            "{post:jane}"
+        ]
+    ],
+    [
+        "sslp_staff_member_bio_kses_allowed_html",
+        [
+            "post"
+        ]
+    ],
+    [
+        "sslp_staff_member_bio_kses_allowed_html",
+        [
+            "post"
+        ]
+    ],
+    [
+        "sslp_replace_single_values_filter",
+        [
+            [
+                "Jane &#8220;JD&#8221; &lt;b&gt;Doe&lt;/b&gt; &amp; Co",
+                "jane-doe",
+                "http://example.org/wp-content/uploads/YYYY/MM/canola-150x150.jpg",
+                "Director &lt;b&gt;&quot;Lead&quot;&lt;/b&gt; &amp; O&#039;Brien",
+                "jane.doe+staff@example.com",
+                "+1 (555) &lt;b&gt;123&lt;/b&gt;",
+                "First line.\n\n<strong>Bold</strong> &amp; unknown<a href=\"https://example.com\" data-x=\"1\">link</a>",
+                "https://facebook.com/janedoe",
+                "https://twitter.com/janedoeb"
+            ],
+            "{post:jane}"
+        ]
+    ],
+    [
+        "sslp_replace_formatted_values_filter",
+        [
+            [
+                "<h3 class=\"staff-member-name\">Jane &#8220;JD&#8221; &lt;b&gt;Doe&lt;/b&gt; &amp; Co</h3>",
+                "<h4 class=\"staff-member-position\">Director &lt;b&gt;&quot;Lead&quot;&lt;/b&gt; &amp; O&#039;Brien</h4>",
+                "<img class=\"staff-member-photo\" src=\"http://example.org/wp-content/uploads/YYYY/MM/canola-150x150.jpg\" alt = \"Jane &#8220;JD&#8221; &lt;b&gt;Doe&lt;/b&gt; &amp; Co\">",
+                "<a class=\"staff-member-email\" href=\"mailto:jane.doe+staff@example.com\" title=\"Email Jane &#8220;JD&#8221; &lt;b&gt;Doe&lt;/b&gt; &amp; Co\">jane.doe+staff@example.com</a>",
+                "<div class=\"staff-member-bio\"><p>First line.</p>\n<p><strong>Bold</strong> &amp; unknown<a href=\"https://example.com\" data-x=\"1\">link</a></p>\n</div>"
+            ],
+            "{post:jane}"
+        ]
+    ],
+    [
+        "sslp_single_loop_markup_filter",
+        [
+            "<div>Jane &#8220;JD&#8221; &lt;b&gt;Doe&lt;/b&gt; &amp; Co|jane-doe|http://example.org/wp-content/uploads/YYYY/MM/canola-150x150.jpg|Director &lt;b&gt;&quot;Lead&quot;&lt;/b&gt; &amp; O&#039;Brien|jane.doe+staff@example.com|+1 (555) &lt;b&gt;123&lt;/b&gt;|First line.\n\n<strong>Bold</strong> &amp; unknown<a href=\"https://example.com\" data-x=\"1\">link</a>|https://facebook.com/janedoe|https://twitter.com/janedoeb</div><h3 class=\"staff-member-name\">Jane &#8220;JD&#8221; &lt;b&gt;Doe&lt;/b&gt; &amp; Co</h3><h4 class=\"staff-member-position\">Director &lt;b&gt;&quot;Lead&quot;&lt;/b&gt; &amp; O&#039;Brien</h4><img class=\"staff-member-photo\" src=\"http://example.org/wp-content/uploads/YYYY/MM/canola-150x150.jpg\" alt = \"Jane &#8220;JD&#8221; &lt;b&gt;Doe&lt;/b&gt; &amp; Co\"><a class=\"staff-member-email\" href=\"mailto:jane.doe+staff@example.com\" title=\"Email Jane &#8220;JD&#8221; &lt;b&gt;Doe&lt;/b&gt; &amp; Co\">jane.doe+staff@example.com</a><div class=\"staff-member-bio\"><p>First line.</p>\n<p><strong>Bold</strong> &amp; unknown<a href=\"https://example.com\" data-x=\"1\">link</a></p>\n</div>",
+            "{post:jane}"
+        ]
+    ]
+]
