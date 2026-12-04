@@ -16,3 +16,9 @@ wpcs/
 
 # Local planning notes
 notes/
+
+# Test tooling (repo root, never deployed)
+/vendor/
+/.wp-tests/
+/.phpunit.result.cache
+/coverage/

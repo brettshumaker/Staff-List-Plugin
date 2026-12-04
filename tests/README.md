@@ -1,0 +1,82 @@
+# Tests
+
+PHPUnit integration tests that run Simple Staff List inside a real WordPress install with a real database. They're dev tooling only: the deploy copies `trunk/`, so nothing here ships.
+
+## Set up (once)
+
+You need PHP 7.4 or newer, [Composer](https://getcomposer.org/), and MySQL or MariaDB. On a Mac with Homebrew:
+
+```sh
+brew install php composer mariadb
+brew services start mariadb
+
+# A database user that can only touch the test databases.
+mariadb -e "CREATE USER 'wp_tests'@'localhost' IDENTIFIED BY 'wp_tests';
+            CREATE USER 'wp_tests'@'127.0.0.1' IDENTIFIED BY 'wp_tests';
+            GRANT ALL ON \`wordpress\_test%\`.* TO 'wp_tests'@'localhost';
+            GRANT ALL ON \`wordpress\_test%\`.* TO 'wp_tests'@'127.0.0.1';"
+```
+
+Then, from the repository root:
+
+```sh
+composer install
+composer test:install          # downloads the latest WordPress into .wp-tests/ and creates the test database
+```
+
+The test database (`wordpress_test`) is emptied on every run. Never point the tests at a database you care about.
+
+To use different database settings, set `WP_TESTS_DB_NAME`, `WP_TESTS_DB_USER`, `WP_TESTS_DB_PASS` or `WP_TESTS_DB_HOST` when you run both `composer test:install` and `composer test`.
+
+## Run
+
+```sh
+composer test                                  # everything
+vendor/bin/phpunit --filter Shortcode          # one class or test, by name
+vendor/bin/phpunit --group export              # one group
+composer test:install -- 6.9.12                # switch to another WordPress version
+```
+
+## How the tests are written
+
+**They pin down what the plugin does today.** The rule for the back-compat contract is that existing sites keep working the same way after an update, so most tests describe current behavior, oddities included. If a change makes one fail, either the change broke something, or it's an intended change and the test is updated in the same commit (with a changelog line, if the output changed).
+
+**Tests never change plugin code to pass.** When a test finds something that looks like a real bug, the test describes the *correct* behavior and is tagged `@group known-bug`. Those tests are skipped by default (see `phpunit.xml.dist`) so the suite stays green. Run them with:
+
+```sh
+vendor/bin/phpunit --group known-bug
+```
+
+When the bug is fixed, remove the tag in the same commit as the fix, so the test guards it from then on.
+
+Security problems are the exception: don't commit a test that exposes an unreleased security issue. Add it with the fix, following the disclosure rule.
+
+### Shortcode snapshots
+
+`test-shortcode-snapshots.php` renders `[simple-staff-list]` for every attribute, both CSS modes and two templates, and compares each result with a saved file in `tests/phpunit/snapshots/`. This is the automated form of `tools/snapshot.php`.
+
+If you change the output on purpose, regenerate the files and review the diff before committing:
+
+```sh
+composer test:update-snapshots
+git diff tests/phpunit/snapshots
+```
+
+Every difference should match a changelog line.
+
+### Layout
+
+- `bootstrap.php`: loads WordPress's test library, then the plugin, then runs its activation.
+- `wp-tests-config.php`: database and path settings (read from the environment).
+- `phpunit/includes/class-sslp-unit-test-case.php`: shared helpers (`create_staff_member()`, `render_shortcode()` and so on).
+- `phpunit/tests/test-*.php`: the tests.
+- `phpunit/snapshots/`: saved shortcode output.
+
+## On GitHub
+
+`.github/workflows/tests.yml` runs on every push and pull request:
+
+- PHPUnit on the latest WordPress with PHP 7.4 to 8.5, plus WordPress 5.9 on PHP 7.4. The newest PHP also runs, but its failures don't fail the run.
+- PHPCompatibility for PHP 5.4 and up, plus a syntax check of every file on PHP 5.4. WordPress's test library can't run on PHP that old, so this is all the automated cover PHP 5.4 gets.
+
+The deploy workflow (`main.yml`) runs the same tests first and only deploys if they pass.
