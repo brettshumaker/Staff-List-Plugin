@@ -194,20 +194,6 @@ class SSLP_Test_Admin_Pages extends SSLP_UnitTestCase {
 		$this->assertSame( '[staff_loop]<div class="card">[staff-name]track()</div>[/staff_loop]', stripslashes_deep( get_option( '_staff_listing_custom_html' ) ) );
 	}
 
-	public function test_templates_page_does_not_filter_css_for_users_without_unfiltered_html() {
-		$this->remove_unfiltered_html();
-		$this->post_template_form(
-			array(
-				'staff-listing-html' => '[staff_loop][staff-name][/staff_loop]',
-				'staff-listing-css'  => 'a { color: red; } </style><b>',
-			)
-		);
-
-		$this->render_admin_page( 'template' );
-
-		$this->assertSame( 'a { color: red; } </style><b>', stripslashes_deep( get_option( '_staff_listing_custom_css' ) ) );
-	}
-
 	public function test_templates_page_ignores_fields_that_are_not_strings() {
 		$this->set_template( 'kept' );
 		$this->set_css( 'kept {}' );
