@@ -1,14 +1,14 @@
 <?php
 /**
- * Base test case with helpers for building staff members and rendering the shortcode.
+ * Base test cases with helpers for building staff members and rendering the shortcode.
  *
  * @package Simple_Staff_List
  */
 
 /**
- * Base test case for Simple Staff List.
+ * Helpers shared by both base test cases.
  */
-abstract class SSLP_UnitTestCase extends WP_UnitTestCase {
+trait SSLP_Test_Helpers {
 
 	/**
 	 * Meta keys for the friendly field names used by create_staff_member().
@@ -32,9 +32,9 @@ abstract class SSLP_UnitTestCase extends WP_UnitTestCase {
 	private $uses_pretty_permalinks = false;
 
 	/**
-	 * Clean up after each test.
+	 * Clean up after each test. Called from the base classes' tear_down().
 	 */
-	public function tear_down() {
+	protected function sslp_tear_down() {
 		$_POST    = array();
 		$_REQUEST = array();
 		$this->remove_added_uploads();
@@ -44,8 +44,6 @@ abstract class SSLP_UnitTestCase extends WP_UnitTestCase {
 			$this->set_permalink_structure( '' );
 			$this->uses_pretty_permalinks = false;
 		}
-
-		parent::tear_down();
 	}
 
 	/**
@@ -267,5 +265,48 @@ abstract class SSLP_UnitTestCase extends WP_UnitTestCase {
 	 */
 	protected function get_admin() {
 		return new Simple_Staff_List_Admin( 'simple-staff-list', '2.2.7' );
+	}
+}
+
+/**
+ * Base test case for Simple Staff List.
+ */
+abstract class SSLP_UnitTestCase extends WP_UnitTestCase {
+	use SSLP_Test_Helpers;
+
+	public function tear_down() {
+		$this->sslp_tear_down();
+		parent::tear_down();
+	}
+}
+
+/**
+ * Base test case for the plugin's admin-ajax.php handlers.
+ */
+abstract class SSLP_Ajax_UnitTestCase extends WP_Ajax_UnitTestCase {
+	use SSLP_Test_Helpers;
+
+	public function tear_down() {
+		$this->sslp_tear_down();
+		parent::tear_down();
+	}
+
+	/**
+	 * Call an Ajax action and return the decoded JSON response.
+	 *
+	 * @param string $action Ajax action.
+	 * @return array Decoded response (success, data).
+	 */
+	protected function ajax_json( $action ) {
+		try {
+			$this->_handleAjax( $action );
+		} catch ( WPAjaxDieContinueException $e ) {
+			unset( $e ); // wp_send_json() ends with wp_die().
+		}
+
+		$response = json_decode( $this->_last_response, true );
+		$this->assertIsArray( $response, 'Not a JSON response: ' . $this->_last_response );
+
+		return $response;
 	}
 }
