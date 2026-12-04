@@ -63,6 +63,7 @@ class Upgrader {
 	protected function steps() {
 		return array(
 			'2.2.6' => 'upgrade_2_2_6',
+			'3.0'   => 'upgrade_3_0',
 		);
 	}
 
@@ -127,6 +128,22 @@ class Upgrader {
 		$remaining = glob( $dir . '/*' );
 		if ( is_array( $remaining ) && 0 === count( $remaining ) ) {
 			@rmdir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Best effort; the folder is empty.
+		}
+	}
+
+	/**
+	 * 3.0: Copy the settings into sslp_settings, and keep existing sites on the classic output.
+	 *
+	 * The old options are kept. A site updating from 2.x has no output mode stored, so it gets
+	 * classic; a mode already stored (a new install, or one chosen on the Options page) is kept.
+	 *
+	 * @since 3.0
+	 */
+	private function upgrade_3_0() {
+		( new Settings() )->sync_legacy_options();
+
+		if ( ! Settings::has_output() ) {
+			Settings::set_output( Settings::OUTPUT_CLASSIC );
 		}
 	}
 

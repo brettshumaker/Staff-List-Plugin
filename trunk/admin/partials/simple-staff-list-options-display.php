@@ -25,9 +25,9 @@ if ( ! empty( $_POST ) && check_admin_referer( 'staff-member-options', 'staff-li
 	update_option( '_staff_listing_custom_name_singular', isset( $_POST['staff-listing-name-singular'] ) ? sanitize_text_field( $_POST['staff-listing-name-singular'] ) : '' );
 	update_option( '_staff_listing_custom_name_plural', isset( $_POST['staff-listing-name-plural'] ) ? sanitize_text_field( $_POST['staff-listing-name-plural'] ) : '' );
 
-	$custom_slug          = stripslashes_deep( get_option( '_staff_listing_custom_slug' ) );
-	$custom_name_singular = stripslashes_deep( get_option( '_staff_listing_custom_name_singular' ) );
-	$custom_name_plural   = stripslashes_deep( get_option( '_staff_listing_custom_name_plural' ) );
+	$custom_slug          = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'slug' ) );
+	$custom_name_singular = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'name_singular' ) );
+	$custom_name_plural   = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'name_plural' ) );
 
 	// We've updated the options, send off an AJAX request to flush the rewrite rules.
 	// TODO# Should move these options to use the Settings API instead of our own custom thing - or maybe just make it all AJAX - no need for a page refresh.
@@ -45,9 +45,9 @@ if ( ! empty( $_POST ) && check_admin_referer( 'staff-member-options', 'staff-li
 <?php
 
 } else {
-	$custom_slug          = stripslashes_deep( get_option( '_staff_listing_custom_slug' ) );
-	$custom_name_singular = stripslashes_deep( get_option( '_staff_listing_custom_name_singular' ) );
-	$custom_name_plural   = stripslashes_deep( get_option( '_staff_listing_custom_name_plural' ) );
+	$custom_slug          = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'slug' ) );
+	$custom_name_singular = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'name_singular' ) );
+	$custom_name_plural   = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'name_plural' ) );
 }
 
 

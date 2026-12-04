@@ -103,7 +103,7 @@ class Frontend {
 		 *
 		 * @since 1.19
 		 */
-		if ( 'yes' === get_option( '_staff_listing_write_external_css' ) ) {
+		if ( 'yes' === Settings::legacy_value( 'css_output' ) ) {
 			wp_register_style( 'staff-list-custom-css', get_stylesheet_directory_uri() . '/simple-staff-list-custom.css' );
 			wp_enqueue_style( 'staff-list-custom-css' );
 		}
@@ -118,20 +118,20 @@ class Frontend {
 	public function staff_member_init() {
 
 		// Get user options for post type labels.
-		if ( ! get_option( '_staff_listing_custom_slug' ) ) {
+		if ( ! Settings::legacy_value( 'slug' ) ) {
 			$slug = esc_html( get_option( '_staff_listing_default_slug' ) );
 		} else {
-			$slug = esc_html( get_option( '_staff_listing_custom_slug' ) );
+			$slug = esc_html( Settings::legacy_value( 'slug' ) );
 		}
-		if ( ! get_option( '_staff_listing_custom_name_singular' ) ) {
+		if ( ! Settings::legacy_value( 'name_singular' ) ) {
 			$singular_name = esc_html( get_option( '_staff_listing_default_name_singular' ) );
 		} else {
-			$singular_name = esc_html( get_option( '_staff_listing_custom_name_singular' ) );
+			$singular_name = esc_html( Settings::legacy_value( 'name_singular' ) );
 		}
-		if ( ! get_option( '_staff_listing_custom_name_plural' ) ) {
+		if ( ! Settings::legacy_value( 'name_plural' ) ) {
 			$name = esc_html( get_option( '_staff_listing_default_name_plural' ) );
 		} else {
-			$name = esc_html( get_option( '_staff_listing_custom_name_plural' ) );
+			$name = esc_html( Settings::legacy_value( 'name_plural' ) );
 		}
 
 		// TODO Instead of using "Staff" all through here...try to use the custom slug set in options.
