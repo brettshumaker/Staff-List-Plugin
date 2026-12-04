@@ -17,6 +17,11 @@ namespace SimpleStaffList;
  * Saving, the Staff Member Info meta box, the list-table columns, the CSV export and the
  * shortcode's tag values all read their fields from here, so a field is described once.
  *
+ * Not a public API: the shape of the definitions may change in 3.x. Use the documented
+ * hooks to add fields.
+ *
+ * @internal
+ *
  * @since      3.0
  * @package    Simple_Staff_List
  * @subpackage Simple_Staff_List/src
