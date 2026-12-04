@@ -1,12 +1,13 @@
 name: Tests
 
 on:
-  # Every pull request, and every push to main. Tags are left out: the deploy workflow runs these
-  # tests itself before deploying.
+  # Every pull request, and every push to main or release/3.0. Tags are left out: the deploy workflow
+  # runs these tests itself before deploying.
   pull_request:
   push:
     branches:
       - main
+      - release/3.0
   # Called by the deploy workflow, so a release only goes out if the tests pass.
   workflow_call:
   # Run by hand from the Actions tab, for any branch.
@@ -33,9 +34,9 @@ jobs:
         php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
         wp: ['latest']
         include:
-          # The oldest WordPress whose test library runs on PHPUnit 9 (it needs the PHPUnit Polyfills).
+          # The oldest WordPress the plugin supports ("Requires at least" in trunk/README.txt), on the oldest PHP.
           - php: '7.4'
-            wp: '5.9'
+            wp: '6.5'
           # The newest PHP, which the current WordPress may not fully support yet. Failures here don't fail the run.
           - php: '8.6'
             wp: 'latest'
@@ -132,7 +133,35 @@ jobs:
           retention-days: 14
 
   php-compatibility:
-    name: PHP 5.4+ compatibility
+    # Runs on the minimum PHP ("Requires PHP" in trunk/README.txt). PHPCompatibility 9.x has no sniffs for
+    # anything after PHP 7.4, so the php -l step is what catches newer syntax (match, ?->, enums...).
+    # PHPStan's phpVersion catches newer functions and types.
+    name: PHP 7.4+ compatibility
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '7.4'
+          coverage: none
+          tools: composer
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Check trunk/ with PHPCompatibility for 7.4 and up
+        run: composer lint:compat
+
+      - name: Lint trunk/ with PHP 7.4
+        run: |
+          php -v
+          find trunk -name '*.php' -print0 | xargs -0 -n1 php -l
+
+  phpstan:
+    name: PHPStan
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -148,24 +177,5 @@ jobs:
       - name: Install Composer dependencies
         run: composer install --no-interaction --no-progress
 
-      - name: Check trunk/ for PHP features newer than 5.4
-        run: composer lint:compat
-
-  php-5-4-syntax:
-    # WordPress's test library can't run on PHP 5.4, so at least check every file parses there.
-    name: PHP 5.4 syntax check
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with:
-          php-version: '5.4'
-          coverage: none
-
-      - name: Lint trunk/ with PHP 5.4
-        run: |
-          php -v
-          find trunk -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Run PHPStan on trunk/
+        run: composer lint:phpstan

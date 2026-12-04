@@ -75,10 +75,14 @@ Every difference should match a changelog line.
 
 ## On GitHub
 
-`.github/workflows/tests.yml` runs on every pull request and every push to `main` (and by hand from the Actions tab). Merging into `main` requires these checks to pass:
+`.github/workflows/tests.yml` runs on every pull request, every push to `main` or `release/3.0`, and by hand from the Actions tab. It runs these checks:
 
-- PHPUnit on the latest WordPress with PHP 7.4 to 8.5, plus WordPress 5.9 on PHP 7.4. The newest PHP also runs, but its failures don't fail the run.
+- PHPUnit on the latest WordPress with PHP 7.4 to 8.5, plus the oldest supported WordPress (6.5) on PHP 7.4. The newest PHP also runs, but its failures don't fail the run.
 - A coverage run (PHP 8.4 with PCOV). The summary is in the job log, and the HTML report is attached to the run as `coverage-report`. Locally, `composer test:coverage` does the same if PCOV or Xdebug is installed.
-- PHPCompatibility for PHP 5.4 and up, plus a syntax check of every file on PHP 5.4. WordPress's test library can't run on PHP that old, so this is all the automated cover PHP 5.4 gets.
+- "PHP 7.4+ compatibility", on PHP 7.4: PHPCompatibility (`composer lint:compat`), then `php -l` on every file in `trunk/`. PHPCompatibility 9.x has no sniffs for anything after PHP 7.4, so the `php -l` step is what catches newer syntax such as `match` or `?->`.
+- PHPStan at level 0 on `trunk/` (`composer lint:phpstan`), with `phpVersion` set to 7.4. That's what catches PHP 8 functions, union types, named arguments and promoted properties. Findings that predate PHPStan are listed in `phpstan-baseline.neon`; new code must pass without adding to it. If a change fixes a listed finding, run `composer lint:phpstan-baseline` and commit the smaller baseline.
+- Neither tool checks WordPress functions against "Requires at least" (6.5). PHPStan's WordPress stubs are for the latest WordPress and can't be pinned that old. Check the `@since` of any WordPress function you add (see `docs/testing-a-release.md`), and the "WP 6.5" PHPUnit job catches it if the tests reach that code.
+
+Branch protection on `main` and `release/3.0` lists which of these must pass before merging.
 
 The deploy workflow (`main.yml`) runs the same tests first and only deploys if they pass.

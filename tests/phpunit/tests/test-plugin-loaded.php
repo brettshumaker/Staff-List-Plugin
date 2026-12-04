@@ -55,6 +55,62 @@ class SSLP_Test_Plugin_Loaded extends SSLP_UnitTestCase {
 		$this->assertSame( $header['Version'], $readme['Stable'], 'README.txt Stable tag' );
 	}
 
+	public function test_minimum_versions_match_the_plugin_header_and_readme() {
+		$fields = array(
+			'php' => 'Requires PHP',
+			'wp'  => 'Requires at least',
+		);
+		$header = get_file_data( SSLP_TESTS_PLUGIN_DIR . '/simple-staff-list.php', $fields );
+		$readme = get_file_data( SSLP_TESTS_PLUGIN_DIR . '/README.txt', $fields );
+
+		$this->assertSame( '7.4', $readme['php'], 'README.txt Requires PHP' );
+		$this->assertSame( '6.5', $readme['wp'], 'README.txt Requires at least' );
+		$this->assertSame( $readme, $header, 'Plugin header minimums match README.txt' );
+	}
+
+	public function test_php_compatibility_check_uses_the_minimum_php_version() {
+		$readme  = get_file_data( SSLP_TESTS_PLUGIN_DIR . '/README.txt', array( 'php' => 'Requires PHP' ) );
+		$ruleset = file_get_contents( dirname( SSLP_TESTS_PLUGIN_DIR ) . '/phpcs-compat.xml.dist' );
+
+		$this->assertStringContainsString( '<config name="testVersion" value="' . $readme['php'] . '-"/>', $ruleset );
+	}
+
+	/**
+	 * PHPCompatibility 9.x stops at PHP 7.4, so the compatibility job also runs `php -l` on the minimum PHP.
+	 */
+	public function test_ci_compatibility_job_lints_on_the_minimum_php_version() {
+		$readme   = get_file_data( SSLP_TESTS_PLUGIN_DIR . '/README.txt', array( 'php' => 'Requires PHP' ) );
+		$workflow = file_get_contents( dirname( SSLP_TESTS_PLUGIN_DIR ) . '/.github/workflows/tests.yml' );
+
+		$this->assertSame( 1, preg_match( '/^  php-compatibility:\n(.*?)(?=^  \S)/ms', $workflow, $job ), 'php-compatibility job' );
+		$this->assertStringContainsString( "php-version: '" . $readme['php'] . "'", $job[1] );
+		$this->assertStringContainsString( "find trunk -name '*.php' -print0 | xargs -0 -n1 php -l", $job[1] );
+	}
+
+	public function test_phpstan_uses_the_minimum_php_version() {
+		$readme = get_file_data( SSLP_TESTS_PLUGIN_DIR . '/README.txt', array( 'php' => 'Requires PHP' ) );
+		$config = file_get_contents( dirname( SSLP_TESTS_PLUGIN_DIR ) . '/phpstan.neon.dist' );
+		list( $major, $minor ) = explode( '.', $readme['php'] );
+
+		$this->assertMatchesRegularExpression( '/^\s*phpVersion: ' . ( $major * 10000 + $minor * 100 ) . '$/m', $config );
+	}
+
+	public function test_ci_tests_the_oldest_supported_wordpress_on_the_oldest_php() {
+		$readme   = get_file_data(
+			SSLP_TESTS_PLUGIN_DIR . '/README.txt',
+			array(
+				'php' => 'Requires PHP',
+				'wp'  => 'Requires at least',
+			)
+		);
+		$workflow = file_get_contents( dirname( SSLP_TESTS_PLUGIN_DIR ) . '/.github/workflows/tests.yml' );
+
+		$this->assertMatchesRegularExpression(
+			"/- php: '" . preg_quote( $readme['php'], '/' ) . "'\n\s+wp: '" . preg_quote( $readme['wp'], '/' ) . "'\n/",
+			$workflow
+		);
+	}
+
 	/**
 	 * Every hook the plugin adds, with its callback and priority.
 	 *

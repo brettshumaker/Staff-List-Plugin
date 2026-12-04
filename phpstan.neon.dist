@@ -1,0 +1,15 @@
+# PHPStan for the plugin code in trunk/. Dev tooling only: nothing here ships.
+# Level 0 (Brett, 2026-12-04). Findings that predate PHPStan are in phpstan-baseline.neon; new code must pass.
+# Regenerate the baseline only when a change fixes or moves a listed finding: composer lint:phpstan-baseline
+
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+	- phpstan-baseline.neon
+
+parameters:
+	level: 0
+	phpVersion: 70400
+	paths:
+		- trunk/
+	bootstrapFiles:
+		- tests/phpstan-bootstrap.php

@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <ruleset name="Simple Staff List minimum PHP version">
-	<description>Flags PHP features newer than the plugin's "Requires PHP". It doesn't check WordPress functions against "Requires at least".</description>
+	<description>Flags PHP features newer than the plugin's "Requires PHP". PHPCompatibility 9.x has no sniffs for anything after PHP 7.4, so on its own it catches nothing newer: CI also lints trunk/ with PHP 7.4 (newer syntax) and runs PHPStan with phpVersion 70400 (newer functions and types). It doesn't check WordPress functions against "Requires at least".</description>
 
 	<file>./trunk</file>
 
@@ -9,7 +9,7 @@
 	<arg value="sp"/>
 
 	<!-- Keep in step with "Requires PHP" in trunk/README.txt. -->
-	<config name="testVersion" value="5.4-"/>
+	<config name="testVersion" value="7.4-"/>
 
 	<rule ref="PHPCompatibilityWP"/>
 </ruleset>
