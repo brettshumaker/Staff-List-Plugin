@@ -133,6 +133,9 @@ jobs:
           retention-days: 14
 
   php-compatibility:
+    # Runs on the minimum PHP ("Requires PHP" in trunk/README.txt). PHPCompatibility 9.x has no sniffs for
+    # anything after PHP 7.4, so the php -l step is what catches newer syntax (match, ?->, enums...).
+    # PHPStan's phpVersion catches newer functions and types.
     name: PHP 7.4+ compatibility
     runs-on: ubuntu-26.04
     steps:
@@ -142,15 +145,20 @@ jobs:
 
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: '8.4'
+          php-version: '7.4'
           coverage: none
           tools: composer
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --no-progress
 
-      - name: Check trunk/ for PHP features newer than 7.4
+      - name: Check trunk/ with PHPCompatibility for 7.4 and up
         run: composer lint:compat
+
+      - name: Lint trunk/ with PHP 7.4
+        run: |
+          php -v
+          find trunk -name '*.php' -print0 | xargs -0 -n1 php -l
 
   phpstan:
     name: PHPStan

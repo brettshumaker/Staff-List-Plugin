@@ -75,6 +75,18 @@ class SSLP_Test_Plugin_Loaded extends SSLP_UnitTestCase {
 		$this->assertStringContainsString( '<config name="testVersion" value="' . $readme['php'] . '-"/>', $ruleset );
 	}
 
+	/**
+	 * PHPCompatibility 9.x stops at PHP 7.4, so the compatibility job also runs `php -l` on the minimum PHP.
+	 */
+	public function test_ci_compatibility_job_lints_on_the_minimum_php_version() {
+		$readme   = get_file_data( SSLP_TESTS_PLUGIN_DIR . '/README.txt', array( 'php' => 'Requires PHP' ) );
+		$workflow = file_get_contents( dirname( SSLP_TESTS_PLUGIN_DIR ) . '/.github/workflows/tests.yml' );
+
+		$this->assertSame( 1, preg_match( '/^  php-compatibility:\n(.*?)(?=^  \S)/ms', $workflow, $job ), 'php-compatibility job' );
+		$this->assertStringContainsString( "php-version: '" . $readme['php'] . "'", $job[1] );
+		$this->assertStringContainsString( "find trunk -name '*.php' -print0 | xargs -0 -n1 php -l", $job[1] );
+	}
+
 	public function test_phpstan_uses_the_minimum_php_version() {
 		$readme = get_file_data( SSLP_TESTS_PLUGIN_DIR . '/README.txt', array( 'php' => 'Requires PHP' ) );
 		$config = file_get_contents( dirname( SSLP_TESTS_PLUGIN_DIR ) . '/phpstan.neon.dist' );
