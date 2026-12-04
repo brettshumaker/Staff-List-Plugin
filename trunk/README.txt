@@ -52,6 +52,7 @@ Alright, here's a few things to try:
 - NEW: A "Staff list design" switch on the Options page, to choose between the classic design and the updated one. Sites updating from 2.x keep the classic design; new installs start on the updated one. You can switch either way at any time.
 - DEVELOPERS: Settings are also stored in a new `sslp_settings` option. The `_staff_listing_*` options are still saved and read as before, so going back to 2.2.x keeps your current settings.
 - DEVELOPERS: The plugin's classes moved to the `SimpleStaffList` namespace in the `src/` folder. The old class names, such as `Simple_Staff_List_Public`, still work. `Simple_Staff_List_Loader` and `Simple_Staff_List::get_loader()` were removed. The old class files (`includes/class-simple-staff-list*.php`, `admin/class-simple-staff-list-admin.php` and `public/class-simple-staff-list-public.php`) no longer exist, so code that loads them directly needs updating.
+- DEVELOPERS: The shortcode now builds the staff list in `SimpleStaffList\Shortcode` and returns it. The `$sslp_sc_output` global is still set to the same output. `public/partials/simple-staff-list-shortcode-display.php` no longer exists. The existing filters get the same values as before.
 
 = 2.2.8 =
 - CHANGED: `[staff-twitter]` links now start with https://twitter.com/, the same as on single staff member pages. They used http://www.twitter.com/.
