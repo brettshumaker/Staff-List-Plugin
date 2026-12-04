@@ -237,9 +237,27 @@ abstract class SSLP_UnitTestCase extends WP_UnitTestCase {
 	 */
 	protected function call_private_method( $instance, $method, $args = array() ) {
 		$reflection = new ReflectionMethod( $instance, $method );
-		$reflection->setAccessible( true );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$reflection->setAccessible( true ); // Needed before PHP 8.1; deprecated in 8.5.
+		}
 
 		return $reflection->invokeArgs( $instance, $args );
+	}
+
+	/**
+	 * Read a private or protected property.
+	 *
+	 * @param object $instance Object.
+	 * @param string $property Property name.
+	 * @return mixed
+	 */
+	protected function get_private_property( $instance, $property ) {
+		$reflection = new ReflectionProperty( $instance, $property );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$reflection->setAccessible( true ); // Needed before PHP 8.1; deprecated in 8.5.
+		}
+
+		return $reflection->getValue( $instance );
 	}
 
 	/**
