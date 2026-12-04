@@ -51,6 +51,34 @@ class Admin {
 	private $page_hooks = array();
 
 	/**
+	 * Hook suffix of the Options page, as returned by add_submenu_page().
+	 *
+	 * @since    3.0
+	 * @access   private
+	 * @var      string $options_page_hook The Options page's hook suffix.
+	 */
+	private $options_page_hook = '';
+
+	/**
+	 * User meta that records the Options page panel a user has hidden.
+	 *
+	 * @since 3.0
+	 * @var string
+	 */
+	const OUTPUT_PANEL_META = 'sslp_hidden_output_panel';
+
+	/**
+	 * The current Options page panel inviting classic sites to try the updated output.
+	 *
+	 * Hiding it stores this value for the user. A later panel (for example, when the classic
+	 * output is being retired) uses a new value, so it shows again.
+	 *
+	 * @since 3.0
+	 * @var string
+	 */
+	const OUTPUT_PANEL = 'try-updated-3.0';
+
+	/**
 	 * Initialize the class and set its properties.
 	 *
 	 * @since    1.17
@@ -113,6 +141,43 @@ class Admin {
 			false
 		);
 
+		// The output toggle on the Options page, built from WordPress's own components.
+		if ( '' !== $this->options_page_hook && $this->options_page_hook === $hook_suffix ) {
+			wp_enqueue_style( 'wp-components' );
+			wp_enqueue_script(
+				'sslp-output-toggle',
+				STAFFLIST_URI . 'admin/js/simple-staff-list-output-toggle.js',
+				array( 'wp-element', 'wp-components' ),
+				$this->version,
+				true
+			);
+		}
+
+	}
+
+	/**
+	 * Whether a user has hidden the Options page panel that invites classic sites to try the
+	 * updated output.
+	 *
+	 * @since 3.0
+	 *
+	 * @param int $user_id User ID.
+	 *
+	 * @return bool
+	 */
+	public function output_panel_is_hidden( $user_id ) {
+		return self::OUTPUT_PANEL === get_user_meta( $user_id, self::OUTPUT_PANEL_META, true );
+	}
+
+	/**
+	 * Hide the output panel for a user.
+	 *
+	 * @since 3.0
+	 *
+	 * @param int $user_id User ID.
+	 */
+	public function hide_output_panel( $user_id ) {
+		update_user_meta( $user_id, self::OUTPUT_PANEL_META, self::OUTPUT_PANEL );
 	}
 
 	/**
@@ -195,7 +260,7 @@ class Admin {
 		);
 
 		// Options page.
-		$this->page_hooks[] = add_submenu_page(
+		$this->options_page_hook = add_submenu_page(
 			'edit.php?post_type=staff-member',
 			__( 'Simple Staff List Options', 'simple-staff-list' ),
 			__( 'Options', 'simple-staff-list' ),
@@ -203,6 +268,7 @@ class Admin {
 			'staff-member-options',
 			array( $this, 'display_options_page' )
 		);
+		$this->page_hooks[] = $this->options_page_hook;
 
 		// Export.
 		$this->page_hooks[] = add_submenu_page(

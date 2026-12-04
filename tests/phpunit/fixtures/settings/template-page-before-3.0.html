@@ -1,0 +1,76 @@
+<input type="hidden" id="staff-list-template" name="staff-list-template" value="NONCE" /><input type="hidden" name="_wp_http_referer" value="" /><div class="wrap sslp-template"><div id="icon-edit" class="icon32 icon32-posts-staff-member"><br></div><h2>Simple Staff List</h2><div class="sslp-content sslp-column"><h2>Templates</h2><h4>Accepted Template Tags <strong>(UNFORMATTED)</strong></h4><ul class="sslp-tag-list"><li>[staff-name]</li><li>[staff-name-slug]</li><li>[staff-photo-url]</li><li>[staff-position]</li><li>[staff-email]</li><li>[staff-phone]</li><li>[staff-bio]</li><li>[staff-facebook]</li><li>[staff-twitter]</li></ul><br /><h4>Accepted Template Tags <strong>(FORMATTED)</strong></h4><ul class="sslp-tag-list"><li>[staff-name-formatted]</li><li>[staff-position-formatted]</li><li>[staff-photo]</li><li>[staff-email-link]</li><li>[staff-bio-formatted]</li></ul><br /><p>These <strong>MUST</strong> be used inside the <code>[staff_loop]</code> wrapper. The unformatted tags will return plain strings so you will want to wrap them in your own HTML. The <code>[staff_loop]</code> can accept any HTML so be careful when adding your own HTML code. The formatted tags will return data wrapped in HTML elements. For example, <code>[staff-name-formatted]</code> returns <code>&lt;h3&gt;STAFF-NAME&lt;/h3&gt;</code>, and <code>[staff-email-link]</code> returns <code>&lt;a href="mailto:STAFF-EMAIL" title="Email STAFF-NAME"&gt;STAFF-EMAIL&lt;/a&gt;</code>.</p><p>**Note: All emails are obfuscated using the <a href="http://codex.wordpress.org/Function_Reference/antispambot" target="_blank" title="WordPress email obfuscation function: antispambot()">antispambot() WordPress function</a>.</p><br /><form method="post" action=""><h3>Staff Loop Template</h3><div class="default-html">
+		    				<h4 class="heading button-secondary">View Default Template</h4>
+		    				<div class="content">
+		    					<pre>[staff_loop]
+    &lt;img class=&quot;staff-member-photo&quot; src=&quot;[staff-photo-url]&quot; alt=&quot;[staff-name] : [staff-position]&quot;&gt;
+    &lt;div class=&quot;staff-member-info-wrap&quot;&gt;
+        [staff-name-formatted]
+        [staff-position-formatted]
+        [staff-bio-formatted]
+        [staff-email-link]
+    &lt;/div&gt;
+[/staff_loop]</pre>
+		    				</div>
+		    			</div><br /><textarea name="staff-listing-html" cols="120" rows="16">[staff_loop]&lt;div class=&quot;card&quot;&gt;C:\Staff [staff-name]&lt;/div&gt;[/staff_loop]</textarea><p><input type="submit" value="Save ALL Changes" class="button button-primary button-large"></p><br /><br /><h3>Staff Page CSS</h3><p><input type="checkbox" name="write-external-css" id="write-external-css" value="yes"  /><label for="write-external-css"> Write to external CSS file? (Leave unchecked for WP Multisite.)</label><div class="default-css">
+		    				<h4 class="heading button-secondary">View Default CSS</h4>
+		    				<div class="content">
+		    					<pre>/*  div wrapped around entire staff list  */
+    div.staff-member-listing {
+}
+/*  div wrapped around each staff member  */
+div.staff-member {
+    padding-bottom: 2em;
+    border-bottom: thin dotted #aaa;
+}
+/*  Even staff member  */
+div.staff-member.even {
+}
+/*  Odd staff member  */
+div.staff-member.odd {
+    margin-top: 2em;
+}
+/*  Last staff member  */
+div.staff-member.last {
+    padding-bottom: 0;
+    border: none;
+}
+/*  Wrap around staff info  */
+.staff-member-info-wrap {
+    float: left;
+    width: 70%;
+    margin-left: 3%;
+}
+/*  [staff-bio-formatted]  */
+div.staff-member-bio {
+}
+/*  p tags within [staff-bio-formatted]  */
+div.staff-member-bio p {
+}
+/*  [staff-photo]  */
+img.staff-member-photo {
+    float: left;
+}
+/*  [staff-email-link]  */
+.staff-member-email {
+}
+/*  [staff-name-formatted]  */
+div.staff-member-listing h3.staff-member-name {
+    margin: 0;
+}
+/*  [staff-position-formatted]  */
+div.staff-member-listing h4.staff-member-position {
+    margin: 0;
+    font-style: italic;
+}
+/* Clearfix for div.staff-member */
+div.staff-member:after {
+    content: &quot;&quot;;
+    display: block;
+    clear: both;
+}
+/* Clearfix for &lt;= IE7 */
+* html div.staff-member { height: 1%; }
+div.staff-member { display: block; }
+</pre>
+		    				</div>
+		    			</div><br /><p style="margin-top:0;">Add your custom CSS below to style the output of your staff list. I've included selectors for everything output by the plugin.</p><textarea name="staff-listing-css" cols="120" rows="16">.a:before { content: &quot;\201C&quot;; }</textarea><p><input type="submit" value="Save ALL Changes" class="button button-primary button-large"></p><input type="hidden" id="staff-list-template" name="staff-list-template" value="NONCE" /><input type="hidden" name="_wp_http_referer" value="" /></form></div>

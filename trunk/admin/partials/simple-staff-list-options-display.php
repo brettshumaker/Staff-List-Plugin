@@ -16,6 +16,11 @@ $default_slug          = get_option( '_staff_listing_default_slug' );
 $default_name_singular = get_option( '_staff_listing_default_name_singular' );
 $default_name_plural   = get_option( '_staff_listing_default_name_plural' );
 
+// Hide the "try the updated design" panel for this user.
+if ( isset( $_GET['sslp-hide-output-panel'] ) && check_admin_referer( 'sslp-hide-output-panel' ) && current_user_can( 'edit_pages' ) ) {
+	$this->hide_output_panel( get_current_user_id() );
+}
+
 // Check Nonce and then update options.
 if ( ! empty( $_POST ) && check_admin_referer( 'staff-member-options', 'staff-list-options' ) ) {
 	// sanitize_text_field() strips tags but keeps case and slashes, so saving an unchanged
@@ -24,6 +29,12 @@ if ( ! empty( $_POST ) && check_admin_referer( 'staff-member-options', 'staff-li
 	update_option( '_staff_listing_custom_slug', isset( $_POST['staff-listing-slug'] ) ? sanitize_text_field( $_POST['staff-listing-slug'] ) : '' );
 	update_option( '_staff_listing_custom_name_singular', isset( $_POST['staff-listing-name-singular'] ) ? sanitize_text_field( $_POST['staff-listing-name-singular'] ) : '' );
 	update_option( '_staff_listing_custom_name_plural', isset( $_POST['staff-listing-name-plural'] ) ? sanitize_text_field( $_POST['staff-listing-name-plural'] ) : '' );
+
+	// Only 'classic' or 'updated' is saved. A form without the field (or with any other
+	// value) keeps the current output.
+	if ( isset( $_POST['staff-listing-output'] ) && is_string( $_POST['staff-listing-output'] ) ) {
+		SimpleStaffList\Settings::set_output( wp_unslash( $_POST['staff-listing-output'] ) );
+	}
 
 	$custom_slug          = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'slug' ) );
 	$custom_name_singular = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'name_singular' ) );
@@ -50,6 +61,17 @@ if ( ! empty( $_POST ) && check_admin_referer( 'staff-member-options', 'staff-li
 	$custom_name_plural   = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'name_plural' ) );
 }
 
+// The output switch. The checkbox works without JavaScript; the toggle script shows WordPress's
+// toggle control in its place. The hidden field sends 'classic' when the box is unchecked.
+$output_is_updated = SimpleStaffList\Settings::OUTPUT_UPDATED === SimpleStaffList\Settings::output();
+$show_output_panel = ! $output_is_updated && ! $this->output_panel_is_hidden( get_current_user_id() );
+
+$output_field  = '<fieldset id="staff-listing-field-output" class="sslp-fieldset sslp-output-field">';
+$output_field .= '<legend class="sslp-field-label">' . esc_html__( 'Staff list design', 'simple-staff-list' ) . '</legend>';
+$output_field .= '<input type="hidden" name="staff-listing-output" value="' . esc_attr( SimpleStaffList\Settings::OUTPUT_CLASSIC ) . '">';
+$output_field .= '<label for="staff-listing-output"><input type="checkbox" name="staff-listing-output" id="staff-listing-output" value="' . esc_attr( SimpleStaffList\Settings::OUTPUT_UPDATED ) . '" aria-describedby="staff-listing-output-help"' . checked( $output_is_updated, true, false ) . '> ' . esc_html__( 'Use the updated design', 'simple-staff-list' ) . '</label>';
+$output_field .= '<p class="description" id="staff-listing-output-help">' . esc_html__( 'When this is off, your staff list keeps the classic look it has always had. Click "Save ALL Changes" to apply. You can switch back at any time.', 'simple-staff-list' ) . '</p>';
+$output_field .= '</fieldset>';
 
 $output      = '<div class="wrap sslp-options">';
 	$output .= '<div id="icon-edit" class="icon32 icon32-posts-staff-member"><br></div>';
@@ -58,6 +80,17 @@ $output      = '<div class="wrap sslp-options">';
 
 	$output         .= '<div class="sslp-content sslp-column">';
 		$output     .= '<form method="post" action="">';
+
+		if ( $show_output_panel ) {
+			$hide_url = wp_nonce_url( add_query_arg( 'sslp-hide-output-panel', '1', admin_url( 'edit.php?post_type=staff-member&page=staff-member-options' ) ), 'sslp-hide-output-panel' );
+
+			$output .= '<section class="sslp-output-panel" aria-labelledby="sslp-output-panel-title">';
+			$output .= '<h3 id="sslp-output-panel-title">' . esc_html__( 'Try the updated design', 'simple-staff-list' ) . '</h3>';
+			$output .= '<p>' . esc_html__( 'Your staff list uses the classic design from earlier versions of Simple Staff List. The updated design is more modern.', 'simple-staff-list' ) . '</p>';
+			$output .= $output_field;
+			$output .= '<p class="sslp-output-panel-hide"><a href="' . esc_url( $hide_url ) . '">' . esc_html__( 'Hide this message', 'simple-staff-list' ) . '</a></p>';
+			$output .= '</section>';
+		}
 			$output .= '<fieldset id="staff-listing-field-slug" class="sslp-fieldset">';
 			$output .= '<legend class="sslp-field-label">' . __( 'Staff Members URL Slug', 'simple-staff-list' ) . '</legend>';
 			$output .= '<input type="text" name="staff-listing-slug" value="' . esc_attr( $custom_slug ) . '"></fieldset>';
@@ -76,6 +109,11 @@ $output      = '<div class="wrap sslp-options">';
 			$output .= '<legend class="sslp-field-label">' . __( 'Staff Member singular title', 'simple-staff-list' ) . '</legend>';
 			$output .= '<input type="text" name="staff-listing-name-singular" value="' . esc_attr( $custom_name_singular ) . '"></fieldset>';
 			$output .= '<p>' . __( 'The Staff Member taxonomy singular name. No need to change this unless you need to use the singular_name field in your theme. Default is "Staff Member"', 'simple-staff-list' ) . '</p>';
+
+			// While the panel shows, the switch is in the panel; otherwise it's here.
+			if ( ! $show_output_panel ) {
+				$output .= $output_field;
+			}
 
 			$output .= '<p><input type="submit" value="' . __( 'Save ALL Changes', 'simple-staff-list' ) . '" class="button button-primary button-large"></p><br /><br />';
 

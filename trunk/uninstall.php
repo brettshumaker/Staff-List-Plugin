@@ -46,3 +46,5 @@ delete_option( '_staff_listing_default_name_singular' );
 delete_option( '_staff_listing_default_slug' );
 delete_option( '_staff_listing_write_external_css' );
 delete_option( '_simple_staff_list_version' );
+delete_option( 'sslp_settings' );
+delete_metadata( 'user', 0, 'sslp_hidden_output_panel', '', true );

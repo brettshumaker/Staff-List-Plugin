@@ -220,3 +220,29 @@ body[class*="branch-3"]:not([class*="branch-3-8"]):not([class*="branch-3-9"]) #m
 	height: 32px;
 	width: 32px;
 }
+
+/* Options page: the panel inviting classic sites to try the updated design. */
+.sslp-output-panel {
+	margin: 1em 0 2em;
+	padding: 1em 1.5em;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-left: 4px solid #2271b1;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+.sslp-output-panel h3 {
+	margin-top: 0.5em;
+}
+
+.sslp-output-panel .sslp-output-field {
+	margin: 1em 0;
+}
+
+.sslp-output-toggle {
+	margin: 0.5em 0;
+}
+
+.sslp-output-panel-hide {
+	margin-bottom: 0.5em;
+}
