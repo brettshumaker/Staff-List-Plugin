@@ -348,6 +348,45 @@ class SSLP_Test_Templates extends SSLP_UnitTestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider data_theme_wrappers_with_sidebars
+	 *
+	 * @param string      $theme   Value of the "template" option.
+	 * @param string      $before  Markup before the sidebar.
+	 * @param string|null $sidebar get_sidebar() name.
+	 * @param string      $after   Markup after the sidebar.
+	 */
+	public function test_content_wrapper_end_loads_a_sidebar_for_some_themes( $theme, $before, $sidebar, $after ) {
+		add_filter(
+			'pre_option_template',
+			function () use ( $theme ) {
+				return $theme;
+			}
+		);
+		$sidebars = array();
+		add_action(
+			'get_sidebar',
+			function ( $name ) use ( &$sidebars ) {
+				$sidebars[] = $name;
+			}
+		);
+
+		$output = $this->action_output( 'sslp_after_single_staff_member' );
+
+		$this->assertSame( array( $sidebar ), $sidebars );
+		// The test theme's sidebar.php prints "Sidebar", but get_sidebar() loads it with
+		// require_once, so only the first call in a test run prints it.
+		$this->assertSame( $before . $after, str_replace( "Sidebar\n", '', $output ) );
+	}
+
+	public function data_theme_wrappers_with_sidebars() {
+		return array(
+			'twentyeleven'    => array( 'twentyeleven', '</div>', 'shop', '</div>' ),
+			'twentyfourteen'  => array( 'twentyfourteen', '</div></div></div>', 'content', '' ),
+			'twentyseventeen' => array( 'twentyseventeen', '</main></div>', null, '</div>' ),
+		);
+	}
+
 	public function test_full_single_staff_member_page() {
 		$jane = $this->create_staff_member( array( 'name' => 'Jane Doe', 'position' => 'Director' ) );
 		$this->go_to( get_permalink( $jane ) );

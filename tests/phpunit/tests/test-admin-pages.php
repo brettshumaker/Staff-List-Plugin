@@ -378,6 +378,14 @@ class SSLP_Test_Admin_Pages extends SSLP_UnitTestCase {
 		$this->assertStringContainsString( '<td class="column-name"><strong>First</strong></td>', $output );
 	}
 
+	public function test_order_page_shows_the_photo() {
+		$this->create_staff_member( array( 'photo' => true ) );
+
+		$output = $this->render_admin_page( 'order' );
+
+		$this->assertMatchesRegularExpression( '#<td class="column-photo">\s*<img width="75" height="75" src="[^"]*canola-150x150\.jpg"#', $output );
+	}
+
 	public function test_order_page_has_the_nonce_the_handler_checks() {
 		$this->create_staff_member();
 
