@@ -47,6 +47,9 @@ Alright, here's a few things to try:
 
 == Changelog ==
 
+= Unreleased =
+- FIXED: The Options page shows the right staff members URL. It showed the site address twice, as in http://example.com/http://staff-members/.
+
 = 2.2.7 =
 - IMPROVED: General hardening and code quality improvements.
 - FIXED: New installs now show the staff list with the default styling. Existing sites keep their current setting.

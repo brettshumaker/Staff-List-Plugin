@@ -285,24 +285,40 @@ class SSLP_Test_Admin_Pages extends SSLP_UnitTestCase {
 		$this->assertStringNotContainsString( 'sslp_flush_rewrite_rules', $output );
 	}
 
-	public function test_options_page_shows_the_current_url_as_it_does_today() {
-		update_option( '_staff_listing_custom_slug', 'team' );
-
-		$output = $this->render_admin_page( 'options' );
-
-		// esc_url() treats the slug as a domain and adds a scheme, so the "URL" is malformed.
-		$this->assertMatchesRegularExpression( '#The current URL is: http://example\.org/https?://team/</p>#', $output );
-	}
-
-	/**
-	 * @group known-bug
-	 */
 	public function test_options_page_shows_the_staff_members_url() {
 		update_option( '_staff_listing_custom_slug', 'team' );
 
 		$output = $this->render_admin_page( 'options' );
 
 		$this->assertStringContainsString( 'The current URL is: http://example.org/team/</p>', $output );
+	}
+
+	public function test_options_page_url_uses_the_home_url() {
+		// WordPress in a subfolder: the staff pages are under the home URL, not the WordPress URL.
+		update_option( 'siteurl', 'http://example.org/wp' );
+		update_option( '_staff_listing_custom_slug', 'team' );
+
+		$this->assertStringContainsString( 'The current URL is: http://example.org/team/</p>', $this->render_admin_page( 'options' ) );
+	}
+
+	public function test_options_page_url_falls_back_to_the_default_slug() {
+		update_option( '_staff_listing_custom_slug', '' );
+
+		$this->assertStringContainsString( 'The current URL is: http://example.org/staff-members/</p>', $this->render_admin_page( 'options' ) );
+	}
+
+	public function test_options_page_url_is_escaped() {
+		update_option( '_staff_listing_custom_slug', '/team"><b>x</b>/' );
+
+		$output = $this->render_admin_page( 'options' );
+
+		$this->assertStringContainsString( 'The current URL is: http://example.org/team&quot;&gt;&lt;b&gt;x&lt;/b&gt;/</p>', $output );
+	}
+
+	public function test_options_page_url_after_saving_a_new_slug() {
+		$this->post_options_form( array( 'staff-listing-slug' => 'our-team' ) );
+
+		$this->assertStringContainsString( 'The current URL is: http://example.org/our-team/</p>', $this->render_admin_page( 'options' ) );
 	}
 
 	public function test_options_page_saves_sanitized_options() {
