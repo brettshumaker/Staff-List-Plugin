@@ -263,14 +263,21 @@ class Frontend {
 	 *
 	 * @since 1.17
 	 * @param array $atts Array of attributes passed in with the shortcode.
+	 * @return string The staff list.
 	 */
 	public function staff_member_simple_staff_list_shortcode_callback( $atts = array() ) {
 
 		global $sslp_sc_output;
 
 		$this->simple_staff_list_shortcode_atts = shortcode_atts( $this->simple_staff_list_shortcode_atts_defaults, $atts, 'simple-staff-list' );
-		include STAFFLIST_PATH . 'public/partials/simple-staff-list-shortcode-display.php';
-		return $sslp_sc_output;
+
+		$output = ( new Shortcode() )->render( $this->simple_staff_list_shortcode_atts );
+
+		// Before 3.0 the output was passed back in this global, so code that reads it after the
+		// shortcode runs still finds the latest list there.
+		$sslp_sc_output = $output;
+
+		return $output;
 
 	}
 

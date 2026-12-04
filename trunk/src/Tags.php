@@ -1,0 +1,139 @@
+<?php
+/**
+ * The staff list template tags.
+ *
+ * @link       http://www.brettshumaker.com
+ * @since      3.0
+ *
+ * @package    Simple_Staff_List
+ * @subpackage Simple_Staff_List/src
+ */
+
+namespace SimpleStaffList;
+
+/**
+ * One definition per `[staff_loop]` template tag: where its value comes from and how it's
+ * escaped for output.
+ *
+ * The built-in name and photo tags are defined here; every field's tags come from the field
+ * registry (Fields). The shortcode still replaces the tags listed in the stored
+ * `_staff_listing_default_tags` options, by position, as 2.x did.
+ *
+ * Not a public API: the shape of the definitions may change in 3.x.
+ *
+ * @internal
+ *
+ * @since      3.0
+ * @package    Simple_Staff_List
+ * @subpackage Simple_Staff_List/src
+ */
+class Tags {
+
+	/**
+	 * Every tag, keyed by the tag as it's written in templates.
+	 *
+	 * The order is the order the values are worked out in: the name and photo tags, then each
+	 * field's formatted tag and its single tag, in field order. Escaping can have side effects
+	 * (the bio's kses filter runs, antispambot() draws random numbers), so the order is kept
+	 * as 2.x worked them out.
+	 *
+	 * Each tag has:
+	 *
+	 * - `type`: `single` (a plain value) or `formatted` (markup).
+	 * - `value`: a callback that gets the staff member (see Shortcode::staff_member()) and
+	 *   returns the tag's raw, unescaped value.
+	 * - `render`: a callback that gets that raw value and the staff member and returns the
+	 *   escaped replacement for the tag.
+	 *
+	 * @since 3.0
+	 *
+	 * @return array[]
+	 */
+	public static function all() {
+
+		$tags = array(
+			'[staff-name]'           => array(
+				'type'   => 'single',
+				'value'  => self::member_value( 'name' ),
+				'render' => function ( $value ) {
+					return esc_html( $value );
+				},
+			),
+			'[staff-name-slug]'      => array(
+				'type'   => 'single',
+				'value'  => self::member_value( 'name_slug' ),
+				'render' => function ( $value ) {
+					return esc_attr( $value );
+				},
+			),
+			'[staff-photo-url]'      => array(
+				'type'   => 'single',
+				'value'  => self::member_value( 'photo_url' ),
+				'render' => function ( $value ) {
+					return esc_url( $value );
+				},
+			),
+			'[staff-name-formatted]' => array(
+				'type'   => 'formatted',
+				'value'  => self::member_value( 'name' ),
+				'render' => function ( $value ) {
+					return '<h3 class="staff-member-name">' . esc_html( $value ) . '</h3>';
+				},
+			),
+			'[staff-photo]'          => array(
+				'type'   => 'formatted',
+				'value'  => self::member_value( 'photo_url' ),
+				'render' => function ( $value, $member ) {
+					// A featured image whose file is missing still gets the img element, with an empty src.
+					if ( ! $member['has_photo'] && '' === $value ) {
+						return '';
+					}
+					return '<img class="staff-member-photo" src="' . esc_url( $value ) . '" alt = "' . esc_attr( $member['name'] ) . '">';
+				},
+			),
+		);
+
+		foreach ( Fields::all() as $key => $field ) {
+			$value = function ( $member ) use ( $key ) {
+				return isset( $member['custom'][ $key ][0] ) ? $member['custom'][ $key ][0] : '';
+			};
+
+			if ( null !== $field['formatted_tag'] ) {
+				$tags[ $field['formatted_tag'] ] = array(
+					'type'   => 'formatted',
+					'value'  => $value,
+					'render' => function ( $value, $member ) use ( $field ) {
+						return call_user_func( $field['formatted_value'], $value, $member['name'] );
+					},
+				);
+			}
+			if ( null !== $field['tag'] ) {
+				$tags[ $field['tag'] ] = array(
+					'type'   => 'single',
+					'value'  => $value,
+					'render' => function ( $value ) use ( $field ) {
+						return call_user_func( $field['tag_value'], $value );
+					},
+				);
+			}
+		}
+
+		return $tags;
+
+	}
+
+	/**
+	 * A `value` callback that reads one of the staff member's values.
+	 *
+	 * @since 3.0
+	 *
+	 * @param string $name Key in the staff member array.
+	 *
+	 * @return \Closure
+	 */
+	private static function member_value( $name ) {
+		return function ( $member ) use ( $name ) {
+			return $member[ $name ];
+		};
+	}
+}

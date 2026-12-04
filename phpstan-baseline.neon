@@ -5,9 +5,3 @@ parameters:
 			identifier: phpDoc.parseError
 			count: 1
 			path: trunk/src/Frontend.php
-
-		-
-			message: '#^One or more @param tags has an invalid name or invalid syntax\.$#'
-			identifier: phpDoc.parseError
-			count: 1
-			path: trunk/public/partials/simple-staff-list-shortcode-display.php
