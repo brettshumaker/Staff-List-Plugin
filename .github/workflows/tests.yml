@@ -1,13 +1,16 @@
 name: Tests
 
 on:
-  # Every branch push. Tags are left out: the deploy workflow runs these tests itself before deploying.
+  # Every pull request, and every push to main. Tags are left out: the deploy workflow runs these
+  # tests itself before deploying.
+  pull_request:
   push:
     branches:
-      - '**'
-  pull_request:
+      - main
   # Called by the deploy workflow, so a release only goes out if the tests pass.
   workflow_call:
+  # Run by hand from the Actions tab, for any branch.
+  workflow_dispatch:
 
 # The tests only read the repository.
 permissions:
@@ -20,8 +23,6 @@ concurrency:
 jobs:
   phpunit:
     name: PHPUnit (PHP ${{ matrix.php }}, WP ${{ matrix.wp }})
-    # A pull request from a branch in this repository is already tested by its push.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     # Pinned, like the deploy workflow, so a new runner image can't change results unannounced.
     runs-on: ubuntu-26.04
     continue-on-error: ${{ matrix.experimental == true }}
@@ -82,7 +83,6 @@ jobs:
 
   coverage:
     name: Code coverage
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-26.04
 
     services:
@@ -133,7 +133,6 @@ jobs:
 
   php-compatibility:
     name: PHP 5.4+ compatibility
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -155,7 +154,6 @@ jobs:
   php-5-4-syntax:
     # WordPress's test library can't run on PHP 5.4, so at least check every file parses there.
     name: PHP 5.4 syntax check
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

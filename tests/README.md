@@ -75,7 +75,7 @@ Every difference should match a changelog line.
 
 ## On GitHub
 
-`.github/workflows/tests.yml` runs on every push and pull request:
+`.github/workflows/tests.yml` runs on every pull request and every push to `main` (and by hand from the Actions tab). Merging into `main` requires these checks to pass:
 
 - PHPUnit on the latest WordPress with PHP 7.4 to 8.5, plus WordPress 5.9 on PHP 7.4. The newest PHP also runs, but its failures don't fail the run.
 - A coverage run (PHP 8.4 with PCOV). The summary is in the job log, and the HTML report is attached to the run as `coverage-report`. Locally, `composer test:coverage` does the same if PCOV or Xdebug is installed.
