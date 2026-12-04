@@ -63,13 +63,13 @@ class Activator {
 		update_option( '_staff_listing_default_name_singular', $default_name_singular );
 		update_option( '_staff_listing_default_name_plural', $default_name_plural );
 
-		if ( ! Settings::legacy_value( 'template' ) ) {
+		if ( ! get_option( '_staff_listing_custom_html' ) ) {
 			update_option( '_staff_listing_custom_html', $default_template );
 		}
 
 		$filename         = get_stylesheet_directory() . '/simple-staff-list-custom.css';
-		$saved_css        = Settings::legacy_value( 'css' );
-		$use_external_css = 'yes' === Settings::legacy_value( 'css_output' );
+		$saved_css        = get_option( '_staff_listing_custom_css' );
+		$use_external_css = 'yes' === get_option( '_staff_listing_write_external_css' );
 
 		// With external CSS on, the site loads the theme file, so the option follows the file.
 		// Otherwise the file is only used to fill an empty option; it never replaces saved CSS.
@@ -89,13 +89,13 @@ class Activator {
 			add_option( '_staff_listing_write_external_css', 'no' );
 		}
 
-		if ( ! Settings::legacy_value( 'slug' ) ) {
+		if ( ! get_option( '_staff_listing_custom_slug' ) ) {
 			update_option( '_staff_listing_custom_slug', $default_slug );
 		}
-		if ( ! Settings::legacy_value( 'name_singular' ) ) {
+		if ( ! get_option( '_staff_listing_custom_name_singular' ) ) {
 			update_option( '_staff_listing_custom_name_singular', $default_name_singular );
 		}
-		if ( ! Settings::legacy_value( 'name_plural' ) ) {
+		if ( ! get_option( '_staff_listing_custom_name_plural' ) ) {
 			update_option( '_staff_listing_custom_name_plural', $default_name_plural );
 		}
 

@@ -16,11 +16,6 @@ $default_slug          = get_option( '_staff_listing_default_slug' );
 $default_name_singular = get_option( '_staff_listing_default_name_singular' );
 $default_name_plural   = get_option( '_staff_listing_default_name_plural' );
 
-// Hide the "try the updated design" panel for this user.
-if ( isset( $_GET['sslp-hide-output-panel'] ) && check_admin_referer( 'sslp-hide-output-panel' ) && current_user_can( 'edit_pages' ) ) {
-	$this->hide_output_panel( get_current_user_id() );
-}
-
 // Check Nonce and then update options.
 if ( ! empty( $_POST ) && check_admin_referer( 'staff-member-options', 'staff-list-options' ) ) {
 	// sanitize_text_field() strips tags but keeps case and slashes, so saving an unchanged

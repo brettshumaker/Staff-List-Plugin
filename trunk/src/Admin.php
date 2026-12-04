@@ -60,7 +60,7 @@ class Admin {
 	private $options_page_hook = '';
 
 	/**
-	 * User meta that records the Options page panel a user has hidden.
+	 * User option (per site) that records the Options page panel a user has hidden.
 	 *
 	 * @since 3.0
 	 * @var string
@@ -166,7 +166,7 @@ class Admin {
 	 * @return bool
 	 */
 	public function output_panel_is_hidden( $user_id ) {
-		return self::OUTPUT_PANEL === get_user_meta( $user_id, self::OUTPUT_PANEL_META, true );
+		return self::OUTPUT_PANEL === get_user_option( self::OUTPUT_PANEL_META, $user_id );
 	}
 
 	/**
@@ -177,7 +177,31 @@ class Admin {
 	 * @param int $user_id User ID.
 	 */
 	public function hide_output_panel( $user_id ) {
-		update_user_meta( $user_id, self::OUTPUT_PANEL_META, self::OUTPUT_PANEL );
+		update_user_option( $user_id, self::OUTPUT_PANEL_META, self::OUTPUT_PANEL );
+	}
+
+	/**
+	 * Handle the Options page panel's "Hide this message" link, then go back to the page.
+	 *
+	 * Runs on the Options page's load hook, before any output, so it can redirect to the page
+	 * without the link's arguments. Otherwise the form would post to a URL holding the link's
+	 * nonce, and saving would fail once that nonce expired.
+	 *
+	 * @since 3.0
+	 */
+	public function handle_hide_output_panel() {
+		if ( ! isset( $_GET['sslp-hide-output-panel'] ) ) {
+			return;
+		}
+
+		check_admin_referer( 'sslp-hide-output-panel' );
+
+		if ( current_user_can( 'edit_pages' ) ) {
+			$this->hide_output_panel( get_current_user_id() );
+		}
+
+		wp_safe_redirect( admin_url( 'edit.php?post_type=staff-member&page=staff-member-options' ) );
+		exit;
 	}
 
 	/**
@@ -269,6 +293,9 @@ class Admin {
 			array( $this, 'display_options_page' )
 		);
 		$this->page_hooks[] = $this->options_page_hook;
+		if ( $this->options_page_hook ) {
+			add_action( 'load-' . $this->options_page_hook, array( $this, 'handle_hide_output_panel' ) );
+		}
 
 		// Export.
 		$this->page_hooks[] = add_submenu_page(

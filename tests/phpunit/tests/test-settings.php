@@ -454,6 +454,32 @@ class SSLP_Test_Settings extends SSLP_UnitTestCase {
 		$this->assertSame( Settings::OUTPUT_UPDATED, Settings::output() );
 	}
 
+	public function test_activation_recreates_old_options_that_only_sslp_settings_still_has() {
+		// 3.0, rolled back to 2.2.x, deleted there (2.2.x's uninstall leaves sslp_settings), then
+		// installed again: the old options are recreated with the defaults, as on 2.2.x.
+		$this->use_2_2_8_database();
+		$this->upgrade_to_3_0();
+		$settings = get_option( Settings::OPTION );
+		foreach ( Settings::LEGACY_OPTIONS as $option ) {
+			$this->change_option_outside_the_plugin( $option, null );
+		}
+
+		activate_simple_staff_list();
+
+		$this->assertSame( get_option( '_staff_listing_default_html' ), get_option( '_staff_listing_custom_html' ) );
+		$this->assertSame( get_option( '_staff_listing_default_css' ), get_option( '_staff_listing_custom_css' ) );
+		$this->assertSame( 'staff-members', get_option( '_staff_listing_custom_slug' ) );
+		$this->assertSame( 'Staff Member', get_option( '_staff_listing_custom_name_singular' ) );
+		$this->assertSame( 'Staff Members', get_option( '_staff_listing_custom_name_plural' ) );
+		$this->assertNotSame( $settings['template'], get_option( Settings::OPTION )['template'] );
+		foreach ( Settings::LEGACY_OPTIONS as $key => $option ) {
+			if ( false !== get_option( $option ) ) {
+				$this->assertSame( Settings::from_legacy( $key, get_option( $option ) ), get_option( Settings::OPTION )[ $key ], $key );
+			}
+		}
+		$this->assertSame( Settings::OUTPUT_CLASSIC, Settings::output() );
+	}
+
 	/*
 	 * Missing or invalid output mode.
 	 */
@@ -827,36 +853,84 @@ class SSLP_Test_Settings extends SSLP_UnitTestCase {
 	 */
 
 	/**
-	 * Request the Options page with the hide link's query arguments.
+	 * Follow the panel's "Hide this message" link: run the Options page's load handler.
 	 *
-	 * @param string $nonce Nonce.
+	 * @param string $nonce Nonce in the link.
+	 * @param array  $args  Query arguments; the link's by default.
+	 * @return string|null Where the handler redirected to, or null if it didn't.
 	 */
-	private function request_hide_panel( $nonce ) {
-		$_GET     = array(
+	private function follow_hide_link( $nonce, $args = null ) {
+		$_GET     = null === $args ? array(
 			'sslp-hide-output-panel' => '1',
 			'_wpnonce'               => $nonce,
-		);
+		) : $args;
 		$_REQUEST = $_GET;
+
+		// Stop at the redirect, before the handler's exit.
+		add_filter(
+			'wp_redirect',
+			function ( $location ) {
+				throw new SSLP_Test_Settings_Redirect( $location );
+			}
+		);
+
+		try {
+			$this->get_admin()->handle_hide_output_panel();
+		} catch ( SSLP_Test_Settings_Redirect $redirect ) {
+			return $redirect->getMessage();
+		} finally {
+			$_GET     = array();
+			$_REQUEST = array();
+		}
+
+		return null;
+	}
+
+	private function panel_record( $user_id ) {
+		return get_user_option( 'sslp_hidden_output_panel', $user_id );
+	}
+
+	public function test_hide_handler_runs_when_the_options_page_loads() {
+		$admin = $this->get_admin();
+		$admin->register_menu();
+		$hooks = $this->get_private_property( $admin, 'page_hooks' );
+
+		$this->assertSame( 10, has_action( 'load-' . $hooks[3], array( $admin, 'handle_hide_output_panel' ) ) );
+	}
+
+	public function test_hiding_the_panel_redirects_to_the_options_page_without_the_link_arguments() {
+		Settings::set_output( Settings::OUTPUT_CLASSIC );
+
+		$location = $this->follow_hide_link( wp_create_nonce( 'sslp-hide-output-panel' ) );
+
+		$this->assertSame( admin_url( 'edit.php?post_type=staff-member&page=staff-member-options' ), $location );
+		$this->assertSame( 'try-updated-3.0', $this->panel_record( get_current_user_id() ) );
 	}
 
 	public function test_hiding_the_panel_is_per_user_and_moves_the_switch_to_the_settings() {
 		Settings::set_output( Settings::OUTPUT_CLASSIC );
-		$first = get_current_user_id();
-		$this->request_hide_panel( wp_create_nonce( 'sslp-hide-output-panel' ) );
+		$this->follow_hide_link( wp_create_nonce( 'sslp-hide-output-panel' ) );
 
 		$html = $this->render_admin_page( 'options' );
 
-		$this->assertSame( 'try-updated-3.0', get_user_meta( $first, 'sslp_hidden_output_panel', true ) );
 		$this->assertStringNotContainsString( 'sslp-output-panel', $html );
 		$this->assertSame( 1, $this->count_switches( $html ) );
 		$this->assertStringContainsString( 'id="staff-listing-field-output"', $html );
 		$this->assertSame( Settings::OUTPUT_CLASSIC, Settings::output() );
 
 		// Another user still sees it.
-		$_GET     = array();
-		$_REQUEST = array();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$this->assertStringContainsString( 'sslp-output-panel', $this->render_admin_page( 'options' ) );
+	}
+
+	public function test_hiding_the_panel_is_per_site() {
+		global $wpdb;
+
+		$this->follow_hide_link( wp_create_nonce( 'sslp-hide-output-panel' ) );
+
+		// Stored as a user option, under this site's table prefix.
+		$this->assertSame( 'try-updated-3.0', get_user_meta( get_current_user_id(), $wpdb->get_blog_prefix() . 'sslp_hidden_output_panel', true ) );
+		$this->assertSame( '', get_user_meta( get_current_user_id(), 'sslp_hidden_output_panel', true ) );
 	}
 
 	public function test_the_hide_link_has_a_valid_nonce() {
@@ -873,28 +947,45 @@ class SSLP_Test_Settings extends SSLP_UnitTestCase {
 
 	public function test_hiding_the_panel_needs_a_valid_nonce() {
 		Settings::set_output( Settings::OUTPUT_CLASSIC );
-		$this->request_hide_panel( 'invalid' );
 
 		try {
-			$this->render_admin_page( 'options' );
+			$this->follow_hide_link( 'invalid' );
 			$this->fail( 'Expected wp_die().' );
 		} catch ( WPDieException $e ) {
-			$this->assertSame( '', get_user_meta( get_current_user_id(), 'sslp_hidden_output_panel', true ) );
+			$this->assertFalse( $this->panel_record( get_current_user_id() ) );
 		}
 	}
 
 	public function test_hiding_the_panel_needs_the_options_page_capability() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
-		$this->request_hide_panel( wp_create_nonce( 'sslp-hide-output-panel' ) );
+
+		$this->follow_hide_link( wp_create_nonce( 'sslp-hide-output-panel' ) );
+
+		$this->assertFalse( $this->panel_record( get_current_user_id() ) );
+	}
+
+	public function test_the_options_page_without_the_link_arguments_is_left_alone() {
+		$this->assertNull( $this->follow_hide_link( '', array( 'page' => 'staff-member-options' ) ) );
+		$this->assertFalse( $this->panel_record( get_current_user_id() ) );
+	}
+
+	public function test_saving_from_a_url_with_an_expired_hide_link_still_saves() {
+		// A tab still on the old hide link's URL: the form posts there.
+		$_GET = array(
+			'sslp-hide-output-panel' => '1',
+			'_wpnonce'               => 'expired',
+		);
+		$this->post_options_form( array( 'staff-listing-name-plural' => 'Team' ) );
+		$_REQUEST = array_merge( $_GET, $_POST );
 
 		$this->render_admin_page( 'options' );
 
-		$this->assertSame( '', get_user_meta( get_current_user_id(), 'sslp_hidden_output_panel', true ) );
+		$this->assertSame( 'Team', get_option( '_staff_listing_custom_name_plural' ) );
 	}
 
 	public function test_a_new_panel_shows_again_after_an_older_one_was_hidden() {
 		Settings::set_output( Settings::OUTPUT_CLASSIC );
-		update_user_meta( get_current_user_id(), 'sslp_hidden_output_panel', 'some-older-panel' );
+		update_user_option( get_current_user_id(), 'sslp_hidden_output_panel', 'some-older-panel' );
 
 		$this->assertStringContainsString( 'sslp-output-panel', $this->render_admin_page( 'options' ) );
 	}
@@ -925,8 +1016,11 @@ class SSLP_Test_Settings extends SSLP_UnitTestCase {
 	 */
 
 	public function test_uninstall_deletes_the_settings_and_the_hidden_panel_records() {
+		global $wpdb;
 		Settings::set_output( Settings::OUTPUT_UPDATED );
-		update_user_meta( get_current_user_id(), 'sslp_hidden_output_panel', 'try-updated-3.0' );
+		update_user_option( get_current_user_id(), 'sslp_hidden_output_panel', 'try-updated-3.0' );
+		update_user_meta( get_current_user_id(), 'wp_2_sslp_hidden_output_panel', 'try-updated-3.0' );
+		$this->assertNotSame( 'wp_2_', $wpdb->get_blog_prefix() );
 
 		if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 			define( 'WP_UNINSTALL_PLUGIN', 'simple-staff-list/simple-staff-list.php' );
@@ -934,6 +1028,13 @@ class SSLP_Test_Settings extends SSLP_UnitTestCase {
 		include SSLP_TESTS_PLUGIN_DIR . '/uninstall.php';
 
 		$this->assertFalse( get_option( Settings::OPTION ) );
-		$this->assertSame( '', get_user_meta( get_current_user_id(), 'sslp_hidden_output_panel', true ) );
+		$this->assertFalse( get_user_option( 'sslp_hidden_output_panel', get_current_user_id() ) );
+		// Other sites' records stay.
+		$this->assertSame( 'try-updated-3.0', get_user_meta( get_current_user_id(), 'wp_2_sslp_hidden_output_panel', true ) );
 	}
 }
+
+/**
+ * Thrown from the wp_redirect filter, to stop at a redirect in tests.
+ */
+class SSLP_Test_Settings_Redirect extends Exception {}

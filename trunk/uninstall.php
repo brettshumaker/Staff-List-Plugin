@@ -47,4 +47,6 @@ delete_option( '_staff_listing_default_slug' );
 delete_option( '_staff_listing_write_external_css' );
 delete_option( '_simple_staff_list_version' );
 delete_option( 'sslp_settings' );
-delete_metadata( 'user', 0, 'sslp_hidden_output_panel', '', true );
+// Per-site user option: only this site's records.
+global $wpdb;
+delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . 'sslp_hidden_output_panel', '', true );
