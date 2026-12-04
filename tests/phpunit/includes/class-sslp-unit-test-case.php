@@ -39,6 +39,11 @@ trait SSLP_Test_Helpers {
 		$_REQUEST = array();
 		$this->remove_added_uploads();
 
+		// The admin and public stylesheets share the "simple-staff-list" handle. A real request
+		// only loads one of them, so start each test with fresh style and script registries.
+		$GLOBALS['wp_styles']  = null;
+		$GLOBALS['wp_scripts'] = null;
+
 		// The permalink option is rolled back with the database, but $wp_rewrite isn't.
 		if ( $this->uses_pretty_permalinks ) {
 			$this->set_permalink_structure( '' );
