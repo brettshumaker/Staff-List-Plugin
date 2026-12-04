@@ -25,13 +25,60 @@ abstract class SSLP_UnitTestCase extends WP_UnitTestCase {
 	);
 
 	/**
+	 * Whether this test turned on pretty permalinks.
+	 *
+	 * @var bool
+	 */
+	private $uses_pretty_permalinks = false;
+
+	/**
 	 * Clean up after each test.
 	 */
 	public function tear_down() {
 		$_POST    = array();
 		$_REQUEST = array();
 		$this->remove_added_uploads();
+
+		// The permalink option is rolled back with the database, but $wp_rewrite isn't.
+		if ( $this->uses_pretty_permalinks ) {
+			$this->set_permalink_structure( '' );
+			$this->uses_pretty_permalinks = false;
+		}
+
 		parent::tear_down();
+	}
+
+	/**
+	 * Turn on pretty permalinks (/%postname%/), as most sites use.
+	 *
+	 * WordPress only adds a post type's rewrite rules when it's registered with pretty
+	 * permalinks on. The tests start with plain permalinks, so this re-runs the plugin's own
+	 * registration afterwards.
+	 */
+	protected function use_pretty_permalinks() {
+		$this->set_permalink_structure( '/%postname%/' );
+		$this->get_public()->staff_member_init();
+		flush_rewrite_rules( false );
+		$this->uses_pretty_permalinks = true;
+	}
+
+	/**
+	 * The plugin's public class instance, as hooked to init by the plugin.
+	 *
+	 * @return Simple_Staff_List_Public
+	 */
+	protected function get_public() {
+		global $wp_filter;
+
+		foreach ( $wp_filter['init']->callbacks as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof Simple_Staff_List_Public ) {
+					return $callback['function'][0];
+				}
+			}
+		}
+
+		$this->fail( "The plugin's public class isn't hooked to init." );
 	}
 
 	/**
@@ -169,8 +216,12 @@ abstract class SSLP_UnitTestCase extends WP_UnitTestCase {
 		return preg_replace_callback(
 			'/&#(\d+);/',
 			function ( $m ) {
-				$char = chr( (int) $m[1] );
-				return ( (int) $m[1] < 128 && preg_match( '/[A-Za-z0-9@.\-_+]/', $char ) ) ? $char : $m[0];
+				$code = (int) $m[1];
+				if ( $code >= 128 ) {
+					return $m[0];
+				}
+				$char = chr( $code );
+				return preg_match( '/[A-Za-z0-9@.\-_+]/', $char ) ? $char : $m[0];
 			},
 			$html
 		);
