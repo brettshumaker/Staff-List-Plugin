@@ -51,7 +51,25 @@ class Upgrader {
 	}
 
 	/**
+	 * The upgrade steps, oldest first: the version that added each step, and its method.
+	 *
+	 * A step runs once, on the first update from a version older than its own to a version at or
+	 * after it. Steps must be idempotent: a step can run again if its version is stored lower
+	 * (for example after an import), and must give the same result.
+	 *
+	 * @since 3.0
+	 * @return array<string, string> Method names keyed by version.
+	 */
+	protected function steps() {
+		return array(
+			'2.2.6' => 'upgrade_2_2_6',
+		);
+	}
+
+	/**
 	 * Run any upgrade steps newer than the stored version, then store the current version.
+	 *
+	 * A stored version newer than the plugin (after a rollback) is left as it is.
 	 *
 	 * @since 2.2.6
 	 */
@@ -62,8 +80,10 @@ class Upgrader {
 			return;
 		}
 
-		if ( version_compare( $stored_version, '2.2.6', '<' ) ) {
-			$this->upgrade_2_2_6();
+		foreach ( $this->steps() as $step_version => $method ) {
+			if ( version_compare( $stored_version, $step_version, '<' ) && version_compare( $step_version, $this->version, '<=' ) ) {
+				$this->$method();
+			}
 		}
 
 		update_option( self::VERSION_OPTION, $this->version );
