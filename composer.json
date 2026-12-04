@@ -23,12 +23,14 @@
 		"test:install": "bash bin/install-wp-tests.sh",
 		"test": "phpunit",
 		"test:update-snapshots": "SSLP_UPDATE_SNAPSHOTS=1 phpunit --group snapshot",
-		"lint:compat": "phpcs --standard=phpcs-compat.xml.dist"
+		"lint:compat": "phpcs --standard=phpcs-compat.xml.dist",
+		"test:coverage": "phpunit --coverage-text --coverage-html coverage"
 	},
 	"scripts-descriptions": {
 		"test:install": "Download WordPress and its test library into .wp-tests/ and create the test database. Pass a version to test against it, e.g. `composer test:install -- 6.9.12`.",
 		"test": "Run the PHPUnit test suite.",
 		"test:update-snapshots": "Rewrite the shortcode snapshot files from the current output. Review the diff before committing.",
-		"lint:compat": "Check trunk/ for PHP or WordPress features newer than the plugin's minimums."
+		"lint:compat": "Check trunk/ for PHP or WordPress features newer than the plugin's minimums.",
+		"test:coverage": "Run the tests with a coverage report in coverage/ (needs the PCOV or Xdebug PHP extension)."
 	}
 }
