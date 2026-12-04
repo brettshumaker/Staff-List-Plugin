@@ -48,7 +48,7 @@ Alright, here's a few things to try:
 == Changelog ==
 
 = 3.0 =
-- CHANGED: Simple Staff List now needs PHP 7.4 or newer and WordPress 6.5 or newer. Sites on older versions keep 2.2.8.
+- CHANGED: Simple Staff List now needs PHP 7.4 or newer and WordPress 6.5 or newer. Sites on older versions stay on the 2.2.x releases.
 
 = 2.2.8 =
 - CHANGED: `[staff-twitter]` links now start with https://twitter.com/, the same as on single staff member pages. They used http://www.twitter.com/.

@@ -5,7 +5,8 @@
 # Usage:
 #   bin/install-wp-tests.sh [wp-version]
 #
-#   wp-version  A WordPress release such as 7.1.5 or 6.9, "latest" (default) or "trunk".
+#   wp-version  A WordPress release such as 7.1.5, a branch such as 6.5 (its newest release),
+#               "latest" (default) or "trunk".
 #
 # Settings come from environment variables (the defaults match the local setup in tests/README.md):
 #   WP_TESTS_DB_NAME     wordpress_test
@@ -44,6 +45,24 @@ if [ "$WP_VERSION" = "latest" ]; then
 	fi
 fi
 
+# Resolve a branch such as "6.5" to its newest release (e.g. 6.5.15). wordpress-develop has no "6.5"
+# tag, so without this the test library would come from the tip of the 6.5 branch while core is 6.5.0.
+if [[ "$WP_VERSION" =~ ^[0-9]+\.[0-9]+$ ]]; then
+	BRANCH="$WP_VERSION"
+	WP_VERSION="$(git ls-remote --tags --refs https://github.com/WordPress/wordpress-develop.git "refs/tags/$BRANCH.*" |
+		sed 's|.*refs/tags/||' | grep -E "^${BRANCH//./\\.}\.[0-9]+$" | sort -t. -k3,3n | tail -n 1 || true)"
+	if [ -z "$WP_VERSION" ]; then
+		echo "Could not find a WordPress $BRANCH release." >&2
+		exit 1
+	fi
+	# wordpress.org names a branch's first release "X.Y", but wordpress-develop tags it "X.Y.0".
+	if [ "$WP_VERSION" = "$BRANCH.0" ]; then
+		TESTS_REF="$WP_VERSION"
+		WP_VERSION="$BRANCH"
+	fi
+	echo "WordPress $BRANCH resolves to $WP_VERSION."
+fi
+
 if [ -f "$VERSION_FILE" ] && [ "$(cat "$VERSION_FILE")" = "$WP_VERSION" ] && [ "$WP_VERSION" != "trunk" ] &&
 	[ -f "$CORE_DIR/wp-settings.php" ] && [ -f "$TESTS_DIR/includes/bootstrap.php" ]; then
 	echo "WordPress $WP_VERSION and its test library are already in $INSTALL_DIR."
@@ -66,7 +85,7 @@ else
 
 	# The test library (tests/phpunit/includes and data) from the matching wordpress-develop tag.
 	# A sparse, blob-less clone fetches only those folders.
-	REF="$WP_VERSION"
+	REF="${TESTS_REF:-$WP_VERSION}"
 	if [ "$WP_VERSION" = "trunk" ]; then
 		REF="trunk"
 	fi
