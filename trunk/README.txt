@@ -1,9 +1,9 @@
 === Simple Staff List ===
 Contributors: brettshumaker
 Tags: staff list, staff directory, employee list, staff, employee
-Requires at least: 3.5
+Requires at least: 6.5
 Tested up to: 7.1
-Requires PHP: 5.4
+Requires PHP: 7.4
 Stable tag: 2.2.8
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -46,6 +46,9 @@ Alright, here's a few things to try:
 5. Templates screen 2
 
 == Changelog ==
+
+= 3.0 =
+- CHANGED: Simple Staff List now needs PHP 7.4 or newer and WordPress 6.5 or newer. Sites on older versions keep 2.2.8.
 
 = 2.2.8 =
 - CHANGED: `[staff-twitter]` links now start with https://twitter.com/, the same as on single staff member pages. They used http://www.twitter.com/.

@@ -9,7 +9,7 @@
 	<arg value="sp"/>
 
 	<!-- Keep in step with "Requires PHP" in trunk/README.txt. -->
-	<config name="testVersion" value="5.4-"/>
+	<config name="testVersion" value="7.4-"/>
 
 	<rule ref="PHPCompatibilityWP"/>
 </ruleset>

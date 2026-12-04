@@ -55,6 +55,26 @@ class SSLP_Test_Plugin_Loaded extends SSLP_UnitTestCase {
 		$this->assertSame( $header['Version'], $readme['Stable'], 'README.txt Stable tag' );
 	}
 
+	public function test_minimum_versions_match_the_plugin_header_and_readme() {
+		$fields = array(
+			'php' => 'Requires PHP',
+			'wp'  => 'Requires at least',
+		);
+		$header = get_file_data( SSLP_TESTS_PLUGIN_DIR . '/simple-staff-list.php', $fields );
+		$readme = get_file_data( SSLP_TESTS_PLUGIN_DIR . '/README.txt', $fields );
+
+		$this->assertSame( '7.4', $readme['php'], 'README.txt Requires PHP' );
+		$this->assertSame( '6.5', $readme['wp'], 'README.txt Requires at least' );
+		$this->assertSame( $readme, $header, 'Plugin header minimums match README.txt' );
+	}
+
+	public function test_php_compatibility_check_uses_the_minimum_php_version() {
+		$readme  = get_file_data( SSLP_TESTS_PLUGIN_DIR . '/README.txt', array( 'php' => 'Requires PHP' ) );
+		$ruleset = file_get_contents( dirname( SSLP_TESTS_PLUGIN_DIR ) . '/phpcs-compat.xml.dist' );
+
+		$this->assertStringContainsString( '<config name="testVersion" value="' . $readme['php'] . '-"/>', $ruleset );
+	}
+
 	/**
 	 * Every hook the plugin adds, with its callback and priority.
 	 *

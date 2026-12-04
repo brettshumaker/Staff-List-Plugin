@@ -16,6 +16,8 @@
  * Plugin URI:        https://wordpress.org/plugins/simple-staff-list/
  * Description:       A simple plugin to build and display a staff listing for your website.
  * Version:           2.2.8
+ * Requires at least: 6.5
+ * Requires PHP:      7.4
  * Author:            Brett Shumaker
  * Author URI:        http://www.brettshumaker.com
  * License:           GPL-2.0+
