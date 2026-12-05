@@ -84,8 +84,9 @@ class Tags {
 				'type'   => 'formatted',
 				'value'  => self::member_value( 'photo_url' ),
 				'render' => function ( $value, $member ) {
-					// A featured image whose file is missing still gets the img element, with an empty src.
-					if ( ! $member['has_photo'] && '' === $value ) {
+					// No URL means no img element. 2.x printed one with an empty src whenever there
+					// was a featured image, even one whose file is missing, so that stays.
+					if ( '' === $value && ( ! $member['has_photo'] || '' !== $member['photo_url'] ) ) {
 						return '';
 					}
 					return '<img class="staff-member-photo" src="' . esc_url( $value ) . '" alt = "' . esc_attr( $member['name'] ) . '">';

@@ -164,6 +164,247 @@ class SSLP_Test_Shortcode_Internals extends SSLP_UnitTestCase {
 		);
 	}
 
+	/**
+	 * With a callback on the new keyed filter that returns what it gets, the old filters still
+	 * get exactly what 2.2.8 passed them.
+	 *
+	 * @dataProvider data_filter_cases
+	 *
+	 * @param string $name       Fixture name.
+	 * @param string $att_string Shortcode attributes.
+	 */
+	public function test_a_pass_through_tag_value_callback_changes_nothing( $name, $att_string ) {
+		update_option( '_staff_listing_write_external_css', 'no' );
+		add_filter( 'sslp_staff_loop_tag_value', array( $this, 'return_the_value' ), 10, 3 );
+
+		$output = '';
+		$calls  = $this->record_filter_calls(
+			function () use ( $att_string, &$output ) {
+				$output = $this->render_shortcode( str_replace( '{jane}', $this->staff['jane'], $att_string ) );
+			}
+		);
+
+		$this->assertMatchesFixture( $name, $calls );
+		$this->assertMatchesFixture( $name, $this->stabilize( $output ), 'html' );
+	}
+
+	/**
+	 * A sslp_staff_loop_tag_value callback that changes nothing.
+	 *
+	 * @param mixed $value Value.
+	 * @return mixed
+	 */
+	public function return_the_value( $value ) {
+		return $value;
+	}
+
+	/*
+	 * The sslp_staff_loop_tag_value filter.
+	 */
+
+	public function test_tag_value_filter_gets_each_tags_raw_value_in_order() {
+		$seen = array();
+		add_filter(
+			'sslp_staff_loop_tag_value',
+			function ( $value, $tag, $post_id ) use ( &$seen ) {
+				$seen[] = array( $tag, $value, $post_id );
+				return $value;
+			},
+			10,
+			3
+		);
+
+		$this->render_shortcode( 'id="' . $this->staff['jane'] . '"' );
+
+		$jane  = $this->staff['jane'];
+		$name  = get_the_title( $jane );
+		$photo = wp_get_attachment_image_src( get_post_thumbnail_id( $jane ), 'full' )[0];
+		$bio   = "First line.\n\n<strong>Bold</strong> & <custom-tag>unknown</custom-tag><a href=\"https://example.com\" data-x=\"1\">link</a>";
+
+		$this->assertSame( 'Jane &#8220;JD&#8221; <b>Doe</b> &amp; Co', $name );
+		$this->assertSame(
+			array(
+				array( 'staff-name', $name, $jane ),
+				array( 'staff-name-slug', 'jane-doe', $jane ),
+				array( 'staff-photo-url', $photo, $jane ),
+				array( 'staff-name-formatted', $name, $jane ),
+				array( 'staff-photo', $photo, $jane ),
+				array( 'staff-position-formatted', 'Director <b>"Lead"</b> & O\'Brien', $jane ),
+				array( 'staff-position', 'Director <b>"Lead"</b> & O\'Brien', $jane ),
+				array( 'staff-email-link', 'jane.doe+staff@example.com', $jane ),
+				array( 'staff-email', 'jane.doe+staff@example.com', $jane ),
+				array( 'staff-phone', '+1 (555) <b>123</b>', $jane ),
+				array( 'staff-bio-formatted', $bio, $jane ),
+				array( 'staff-bio', $bio, $jane ),
+				array( 'staff-facebook', 'facebook.com/janedoe', $jane ),
+				array( 'staff-twitter', 'jane"doe<b>', $jane ),
+			),
+			$seen
+		);
+	}
+
+	public function test_tag_value_filter_runs_once_per_tag_per_staff_member() {
+		$tags = array();
+		add_filter(
+			'sslp_staff_loop_tag_value',
+			function ( $value, $tag, $post_id ) use ( &$tags ) {
+				$tags[ $post_id ][] = $tag;
+				return $value;
+			},
+			10,
+			3
+		);
+
+		$this->render_shortcode();
+
+		$this->assertSame( array( $this->staff['jane'], $this->staff['empty'], $this->staff['bad-email'] ), array_keys( $tags ) );
+		foreach ( $tags as $list ) {
+			$this->assertCount( 14, $list );
+			$this->assertCount( 14, array_unique( $list ) );
+		}
+	}
+
+	public function test_tag_value_filter_gets_empty_strings_for_empty_fields() {
+		$seen = array();
+		add_filter(
+			'sslp_staff_loop_tag_value',
+			function ( $value, $tag ) use ( &$seen ) {
+				$seen[ $tag ] = $value;
+				return $value;
+			},
+			10,
+			2
+		);
+
+		$this->render_shortcode( 'id="' . $this->staff['empty'] . '"' );
+
+		$this->assertSame( 'No Meta', $seen['staff-name'] );
+		unset( $seen['staff-name'], $seen['staff-name-formatted'], $seen['staff-name-slug'] );
+		$this->assertSame( array_fill_keys( array_keys( $seen ), '' ), $seen );
+	}
+
+	public function test_tag_value_filter_results_are_escaped() {
+		$this->set_template( '[staff_loop][staff-name]|[staff-position]|[staff-position-formatted]|[staff-phone]|[staff-twitter]|[staff-bio-formatted][/staff_loop]' );
+		update_option( '_staff_listing_write_external_css', 'yes' );
+		add_filter(
+			'sslp_staff_loop_tag_value',
+			function ( $value, $tag ) {
+				if ( 'staff-twitter' === $tag ) {
+					return 'new"name';
+				}
+				if ( 'staff-bio-formatted' === $tag ) {
+					return 'New <em>bio</em> <custom-tag>x</custom-tag>';
+				}
+				return 'staff-name-slug' === $tag ? $value : '<i>"' . $tag . '" & co</i>';
+			},
+			10,
+			2
+		);
+
+		$output = $this->render_shortcode( 'id="' . $this->staff['empty'] . '"' );
+
+		$this->assertStringContainsString(
+			'&lt;i&gt;&quot;staff-name&quot; &amp; co&lt;/i&gt;'
+			. '|&lt;i&gt;&quot;staff-position&quot; &amp; co&lt;/i&gt;'
+			. '|<h4 class="staff-member-position">&lt;i&gt;&quot;staff-position-formatted&quot; &amp; co&lt;/i&gt;</h4>'
+			. '|&lt;i&gt;&quot;staff-phone&quot; &amp; co&lt;/i&gt;'
+			. '|https://twitter.com/newname'
+			. '|<div class="staff-member-bio"><p>New <em>bio</em> x</p>' . "\n" . '</div>',
+			$output
+		);
+	}
+
+	public function test_tag_value_filter_can_set_a_value_for_an_empty_field() {
+		$this->set_template( '[staff_loop][staff-email-link]|[staff-facebook][/staff_loop]' );
+		update_option( '_staff_listing_write_external_css', 'yes' );
+		add_filter(
+			'sslp_staff_loop_tag_value',
+			function ( $value, $tag ) {
+				if ( 'staff-email-link' === $tag ) {
+					return 'office@example.com';
+				}
+				return 'staff-facebook' === $tag ? 'facebook.com/office' : $value;
+			},
+			10,
+			2
+		);
+
+		$output = $this->decode_antispambot( $this->render_shortcode( 'id="' . $this->staff['empty'] . '"' ) );
+
+		$this->assertStringContainsString( '<a class="staff-member-email" href="mailto:office@example.com" title="Email No Meta">office@example.com</a>|https://facebook.com/office', $output );
+	}
+
+	public function test_tag_value_filter_can_add_or_remove_the_photo() {
+		$this->set_template( '[staff_loop][staff-photo]|[staff-photo-url]/[/staff_loop]' );
+		update_option( '_staff_listing_write_external_css', 'yes' );
+		add_filter(
+			'sslp_staff_loop_tag_value',
+			function ( $value, $tag, $post_id ) {
+				if ( 'staff-photo' !== $tag && 'staff-photo-url' !== $tag ) {
+					return $value;
+				}
+				return $post_id === $this->staff['empty'] ? 'https://example.com/a "b".jpg' : '';
+			},
+			10,
+			3
+		);
+
+		$output = $this->render_shortcode( 'group="leadership"' );
+
+		$this->assertStringContainsString( '<div class="staff-member even ">|/</div>', $output );
+		$this->assertStringContainsString( '<img class="staff-member-photo" src="https://example.com/a%20b.jpg" alt = "No Meta">|https://example.com/a%20b.jpg/', $output );
+	}
+
+	public function test_old_filters_get_the_escaped_tag_value_filter_results() {
+		add_filter(
+			'sslp_staff_loop_tag_value',
+			function ( $value, $tag ) {
+				return 'staff-name' === $tag || 'staff-name-formatted' === $tag ? 'A & B' : $value;
+			},
+			10,
+			2
+		);
+		$seen = array();
+		add_filter(
+			'sslp_replace_single_values_filter',
+			function ( $values ) use ( &$seen ) {
+				$seen[] = $values[0];
+				return $values;
+			}
+		);
+		add_filter(
+			'sslp_replace_formatted_values_filter',
+			function ( $values ) use ( &$seen ) {
+				$seen[] = $values[0];
+				return $values;
+			}
+		);
+
+		$this->render_shortcode( 'id="' . $this->staff['empty'] . '"' );
+
+		$this->assertSame( array( 'A &amp; B', '<h3 class="staff-member-name">A &amp; B</h3>' ), $seen );
+	}
+
+	public function test_old_filters_still_have_the_last_word() {
+		$this->set_template( '[staff_loop][staff-name][/staff_loop]' );
+		update_option( '_staff_listing_write_external_css', 'yes' );
+		add_filter(
+			'sslp_staff_loop_tag_value',
+			function () {
+				return 'From the keyed filter';
+			}
+		);
+		add_filter(
+			'sslp_replace_single_values_filter',
+			function ( $values ) {
+				$values[0] = 'From the index filter';
+				return $values;
+			}
+		);
+
+		$this->assertStringContainsString( '>From the index filter</div>', $this->render_shortcode( 'id="' . $this->staff['empty'] . '"' ) );
+	}
+
 	/*
 	 * Returned output and the $sslp_sc_output global.
 	 */
