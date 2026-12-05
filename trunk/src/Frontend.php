@@ -118,20 +118,20 @@ class Frontend {
 	public function staff_member_init() {
 
 		// Get user options for post type labels.
-		if ( ! Settings::legacy_value( 'slug' ) ) {
+		if ( ! Settings::get( 'slug' ) ) {
 			$slug = esc_html( get_option( '_staff_listing_default_slug' ) );
 		} else {
-			$slug = esc_html( Settings::legacy_value( 'slug' ) );
+			$slug = esc_html( Settings::get( 'slug' ) );
 		}
-		if ( ! Settings::legacy_value( 'name_singular' ) ) {
+		if ( ! Settings::get( 'name_singular' ) ) {
 			$singular_name = esc_html( get_option( '_staff_listing_default_name_singular' ) );
 		} else {
-			$singular_name = esc_html( Settings::legacy_value( 'name_singular' ) );
+			$singular_name = esc_html( Settings::get( 'name_singular' ) );
 		}
-		if ( ! Settings::legacy_value( 'name_plural' ) ) {
+		if ( ! Settings::get( 'name_plural' ) ) {
 			$name = esc_html( get_option( '_staff_listing_default_name_plural' ) );
 		} else {
-			$name = esc_html( Settings::legacy_value( 'name_plural' ) );
+			$name = esc_html( Settings::get( 'name_plural' ) );
 		}
 
 		// TODO Instead of using "Staff" all through here...try to use the custom slug set in options.

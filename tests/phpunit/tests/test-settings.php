@@ -255,9 +255,8 @@ class SSLP_Test_Settings extends SSLP_UnitTestCase {
 		$this->assertFalse( get_option( Settings::OPTION ) );
 		$this->assertStringContainsString( '<div class="card" data-team=\'a\'><h3 class="staff-member-name">Jane Doe</h3><span>C:\\Staff</span>', $output['shortcode'] );
 		$this->assertStringStartsWith( '<style>' . self::CSS . '</style>', $output['shortcode'] );
-		// Read unslashed on the Options page but as stored for the labels (a 2.2.x bug, fixed with
-		// the slash handling in a later 3.0 change).
-		$this->assertSame( 'Our \\&quot;Team\\&quot;', $output['labels']['name'] );
+		// Unslashed for the labels too (2.2.x used the stored value there: 'Our \\&quot;Team\\&quot;').
+		$this->assertSame( 'Our &quot;Team&quot;', $output['labels']['name'] );
 		$this->assertStringContainsString( 'name="staff-listing-name-plural" value="Our &quot;Team&quot;"', $output['options-page'] );
 		$this->assertSame( 'our-team', $output['rewrite']['slug'] );
 		$this->assertStringContainsString( 'name="staff-listing-slug" value="our-team"', $output['options-page'] );
@@ -286,8 +285,8 @@ class SSLP_Test_Settings extends SSLP_UnitTestCase {
 		$this->assertSame(
 			array(
 				'slug'          => 'our-team',
-				'name_singular' => "O\\'Member",
-				'name_plural'   => 'Our \"Team\"',
+				'name_singular' => "O'Member",
+				'name_plural'   => 'Our "Team"',
 				'template'      => self::TEMPLATE,
 				'css'           => self::CSS,
 				'css_output'    => 'inline',
@@ -540,9 +539,11 @@ class SSLP_Test_Settings extends SSLP_UnitTestCase {
 
 		$settings = get_option( Settings::OPTION );
 		$this->assertSame( 'team', $settings['slug'] );
-		$this->assertSame( get_option( '_staff_listing_custom_name_plural' ), $settings['name_plural'] );
-		$this->assertSame( get_option( '_staff_listing_custom_name_singular' ), $settings['name_singular'] );
-		$this->assertSame( "O\\'Member", $settings['name_singular'] );
+		$this->assertSame( 'Our "Team"', $settings['name_plural'] );
+		$this->assertSame( "O'Member", $settings['name_singular'] );
+		// The old options keep the slashed format 2.2.x reads.
+		$this->assertSame( 'Our \"Team\"', get_option( '_staff_listing_custom_name_plural' ) );
+		$this->assertSame( "O\\'Member", get_option( '_staff_listing_custom_name_singular' ) );
 	}
 
 	public function test_saving_the_templates_page_writes_both_copies() {

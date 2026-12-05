@@ -44,8 +44,8 @@ class Shortcode {
 		$order      = $atts['order'];
 
 		// Get Template and CSS.
-		$custom_html            = stripslashes_deep( Settings::legacy_value( 'template' ) );
-		$custom_css             = stripslashes_deep( Settings::legacy_value( 'css' ) );
+		$custom_html            = Settings::get( 'template' );
+		$custom_css             = Settings::get( 'css' );
 		$default_tags           = get_option( '_staff_listing_default_tags' );
 		$default_formatted_tags = get_option( '_staff_listing_default_formatted_tags' );
 		$output                 = '';
