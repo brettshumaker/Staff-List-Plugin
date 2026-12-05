@@ -312,7 +312,10 @@ class SSLP_Test_Admin_Pages extends SSLP_UnitTestCase {
 
 		$output = $this->render_admin_page( 'options' );
 
-		$this->assertStringContainsString( 'The current URL is: http://example.org/team&quot;&gt;&lt;b&gt;x&lt;/b&gt;/</p>', $output );
+		// The slug is registered as esc_html() leaves it, without the slashes at its ends, so the
+		// real URL has entities in it. They're shown as they are, escaped once more.
+		$this->assertStringContainsString( 'The current URL is: http://example.org/team&amp;quot;&amp;gt;&amp;lt;b&amp;gt;x&amp;lt;/b&amp;gt;/</p>', $output );
+		$this->assertStringNotContainsString( '<b>', $output );
 	}
 
 	public function test_options_page_url_after_saving_a_new_slug() {

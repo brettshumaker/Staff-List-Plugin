@@ -132,8 +132,9 @@ class SSLP_Test_Slash_Handling extends SSLP_UnitTestCase {
 	}
 
 	/**
-	 * What 2.2.8 showed, with the one intended change: the post type names and slug use the
-	 * unslashed values (2.2.8 used the stored, slashed ones).
+	 * What 2.2.8 showed, with the intended changes: the post type names and slug use the
+	 * unslashed values (2.2.8 used the stored, slashed ones), and a slug whose staff URLs never
+	 * worked is replaced by a working one.
 	 *
 	 * @param string $state State name.
 	 * @return array
@@ -152,6 +153,19 @@ class SSLP_Test_Slash_Handling extends SSLP_UnitTestCase {
 			}
 		}
 		$expected['rewrite-slug'] = esc_html( $read['_staff_listing_custom_slug'] );
+
+		// The slug URL fix: this slug's staff URLs never worked (its apostrophe became &#039;,
+		// whose "#" broke the rewrite rules), so a working slug is used and shown instead.
+		if ( "staff's-\"list\"\\dir" === $read['_staff_listing_custom_slug'] ) {
+			$expected['rewrite-slug'] = 'staffs-listdir';
+			$expected['options-page'] = str_replace(
+				'The current URL is: http://example.org/staff&#039;s-&quot;list&quot;\\dir/</p>',
+				'The current URL is: http://example.org/staffs-listdir/</p>',
+				$expected['options-page'],
+				$replaced
+			);
+			$this->assertSame( 1, $replaced );
+		}
 
 		return $expected;
 	}
@@ -551,7 +565,8 @@ class SSLP_Test_Slash_Handling extends SSLP_UnitTestCase {
 		$this->assertSame( 'Our &quot;Team&quot;', $labels->name );
 		$this->assertSame( 'O&#039;Member', $labels->singular_name );
 		$this->assertSame( 'O&#039;Member', $labels->name_admin_bar );
-		$this->assertSame( 'o&#039;team', get_post_type_object( 'staff-member' )->rewrite['slug'] );
+		// The slug's own URLs can't work (see test-slug-urls.php), so a working slug is used.
+		$this->assertSame( 'oteam', get_post_type_object( 'staff-member' )->rewrite['slug'] );
 	}
 
 	public function test_the_archive_title_has_no_stray_backslashes() {
