@@ -22,6 +22,8 @@ if ( ! empty( $_POST ) && check_admin_referer( 'staff-member-options', 'staff-li
 	// same URL. wp_unique_term_slug() was being passed a string where it expects a term
 	// object, which raises warnings on PHP 8; it returned the slug unchanged.
 	// The values are unslashed here, once; Settings::save() stores them in both formats.
+	// 2.x sanitized the slashed value instead. Both read back the same, but for a rare input
+	// (a lone "<" plus a quote, which esc_html() encodes) the old option's bytes can differ.
 	SimpleStaffList\Settings::save( 'slug', isset( $_POST['staff-listing-slug'] ) ? sanitize_text_field( wp_unslash( $_POST['staff-listing-slug'] ) ) : '' );
 	SimpleStaffList\Settings::save( 'name_singular', isset( $_POST['staff-listing-name-singular'] ) ? sanitize_text_field( wp_unslash( $_POST['staff-listing-name-singular'] ) ) : '' );
 	SimpleStaffList\Settings::save( 'name_plural', isset( $_POST['staff-listing-name-plural'] ) ? sanitize_text_field( wp_unslash( $_POST['staff-listing-name-plural'] ) ) : '' );

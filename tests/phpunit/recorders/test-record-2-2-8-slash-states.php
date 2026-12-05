@@ -9,7 +9,7 @@
  *
  * To record again (the fixtures are 2.2.8's behavior and should never need it):
  *
- *     git worktree add /tmp/sslp-228 2.2.8
+ *     git worktree add /tmp/sslp-228 v2.2.8
  *     ln -s "$PWD/vendor" "$PWD/.wp-tests" /tmp/sslp-228/
  *     cp tests/phpunit/includes/trait-sslp-slash-states.php /tmp/sslp-228/tests/phpunit/includes/
  *     cp tests/phpunit/recorders/test-record-2-2-8-slash-states.php /tmp/sslp-228/tests/phpunit/tests/

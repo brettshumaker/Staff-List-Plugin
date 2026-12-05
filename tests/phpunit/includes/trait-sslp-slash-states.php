@@ -5,7 +5,7 @@
  *
  * Used twice:
  *
- * - tests/phpunit/recorders/record-2-2-8-slash-states.php ran these steps on 2.2.8 and saved
+ * - tests/phpunit/recorders/test-record-2-2-8-slash-states.php ran these steps on 2.2.8 and saved
  *   what 2.2.8 stored and showed in tests/phpunit/fixtures/slash-handling/.
  * - test-slash-handling.php loads those stored values into 3.0, and runs the same steps on 3.0.
  *
