@@ -142,6 +142,8 @@ class Upgrader {
 	 * A site updating from 2.x has no output mode stored, so it gets classic; a mode already
 	 * stored (a new install, or one chosen on the Options page) is kept.
 	 *
+	 * Sites with a staff URL slug that never worked get their rewrite rules flushed once.
+	 *
 	 * @since 3.0
 	 */
 	private function upgrade_3_0() {
@@ -149,6 +151,13 @@ class Upgrader {
 
 		if ( ! Settings::has_output() ) {
 			Settings::set_output( Settings::OUTPUT_CLASSIC );
+		}
+
+		// A saved slug whose staff URLs never worked now gets working ones (see
+		// Frontend::url_slugs()). The stored rewrite rules are still the old ones, so flush
+		// them on the next page load.
+		if ( Frontend::saved_slug_is_broken() ) {
+			update_option( '_staff_listing_flush_rewrite_rules_flag', true );
 		}
 	}
 

@@ -118,11 +118,8 @@ class Frontend {
 	public function staff_member_init() {
 
 		// Get user options for post type labels.
-		if ( ! Settings::get( 'slug' ) ) {
-			$slug = esc_html( get_option( '_staff_listing_default_slug' ) );
-		} else {
-			$slug = esc_html( Settings::get( 'slug' ) );
-		}
+		$slugs = self::url_slugs();
+		$slug  = $slugs['rewrite'];
 		if ( ! Settings::get( 'name_singular' ) ) {
 			$singular_name = esc_html( get_option( '_staff_listing_default_name_singular' ) );
 		} else {
@@ -200,6 +197,12 @@ class Frontend {
 			'menu_icon'           => 'dashicons-groups',
 		);
 
+		// A slug with a slash at its start or end can give an archive rule that never matches;
+		// then the archive gets the slug without them (see url_slugs()).
+		if ( true === $args['has_archive'] && $slugs['archive'] !== $slug ) {
+			$args['has_archive'] = $slugs['archive'];
+		}
+
 		// Register post type.
 		register_post_type( 'staff-member', $args );
 
@@ -225,6 +228,231 @@ class Frontend {
 			)
 		);
 
+	}
+
+	/**
+	 * The slug single staff member URLs are built from: the post type's rewrite slug.
+	 *
+	 * @since 3.0
+	 * @internal
+	 * @see Frontend::url_slugs()
+	 * @return string The slug.
+	 */
+	public static function rewrite_slug() {
+		return self::url_slugs()['rewrite'];
+	}
+
+	/**
+	 * The slug the staff archive URL is built from.
+	 *
+	 * @since 3.0
+	 * @internal
+	 * @see Frontend::url_slugs()
+	 * @return string The slug.
+	 */
+	public static function archive_slug() {
+		return self::url_slugs()['archive'];
+	}
+
+	/**
+	 * Whether the saved slug's staff URLs didn't work before 3.0, so 3.0 builds them from
+	 * another slug (see url_slugs()) and the rewrite rules need a flush.
+	 *
+	 * @since 3.0
+	 * @internal
+	 * @return bool
+	 */
+	public static function saved_slug_is_broken() {
+		$saved = Settings::get( 'slug' );
+		$slugs = self::url_slugs();
+
+		return $saved && ( esc_html( $saved ) !== $slugs['rewrite'] || $slugs['rewrite'] !== $slugs['archive'] );
+	}
+
+	/**
+	 * The slugs the staff URLs are built from.
+	 *
+	 * Both are the saved slug, passed through esc_html() as it always has been, or the default
+	 * slug if none is saved. Some saved slugs give staff URLs that can never work, for example
+	 * one with an apostrophe: esc_html() turns it into &#039;, and the "#" breaks WordPress's
+	 * rewrite rules, so the staff pages are not found and every page load logs a PHP warning.
+	 * Only for those slugs, other slugs are used:
+	 *
+	 * - If the archive only fails because of a slash at the slug's start or end, the archive
+	 *   gets the slug without them, and single staff member URLs stay the same.
+	 * - Otherwise both are sanitize_title() of the saved slug, or the default slug if that
+	 *   doesn't work either.
+	 *
+	 * A slug whose URLs work keeps them exactly, and the saved slug is never changed.
+	 *
+	 * @since 3.0
+	 * @return array{rewrite: string, archive: string} The single page (rewrite) and archive slugs.
+	 */
+	private static function url_slugs() {
+		$saved   = Settings::get( 'slug' );
+		$default = esc_html( get_option( '_staff_listing_default_slug' ) );
+
+		if ( ! $saved ) {
+			return array(
+				'rewrite' => $default,
+				'archive' => $default,
+			);
+		}
+
+		$slug = esc_html( $saved );
+		foreach ( array( $slug, trim( $slug, '/' ) ) as $archive ) {
+			if ( self::slug_works( $slug, $archive ) ) {
+				return array(
+					'rewrite' => $slug,
+					'archive' => $archive,
+				);
+			}
+		}
+
+		// sanitize_title() percent-encodes letters outside ASCII, and "%" can't be in the slug,
+		// so decode them, unless that gives invalid UTF-8.
+		$title   = sanitize_title( $saved );
+		$decoded = rawurldecode( $title );
+		if ( 1 === preg_match( '//u', $decoded ) ) {
+			$title = $decoded;
+		}
+		if ( ! self::slug_works( $title, $title ) ) {
+			$title = $default;
+		}
+
+		return array(
+			'rewrite' => $title,
+			'archive' => $title,
+		);
+	}
+
+	/**
+	 * Whether the staff archive and single URLs built from these slugs reach the staff pages.
+	 *
+	 * WordPress puts the slugs into rewrite rules unchanged, wraps each rule in "#^...#" and
+	 * uses the first rule that matches the path the browser requests for the link. This builds
+	 * the post type's rules as register_post_type() would, and checks which rule each link's
+	 * path matches.
+	 *
+	 * @since 3.0
+	 * @param string $slug    The post type's rewrite slug.
+	 * @param string $archive The archive slug.
+	 * @return bool
+	 */
+	private static function slug_works( $slug, $archive ) {
+		global $wp_rewrite;
+
+		// Too early to tell: use the slug as it is, as before 3.0.
+		if ( ! $wp_rewrite instanceof \WP_Rewrite ) {
+			return true;
+		}
+
+		// WordPress reads an archive slug of '0' as no archive. '#' ends the rule's pattern,
+		// and a URL's path; '?' ends a URL's path; '%' is read as the start of a permalink tag
+		// such as %staff-member%.
+		if ( '' === trim( $slug, '/' ) || in_array( $archive, array( '', '0' ), true ) || false !== strpbrk( $slug, '#?%' ) ) {
+			return false;
+		}
+
+		$rules = self::rewrite_rules( $slug, $archive );
+
+		return array( 'post_type' => 'staff-member' ) === self::matched_query( $rules, self::requested_path( $archive ) )
+			&& array( 'staff-member' => 'staff-member-name' ) === self::matched_query( $rules, self::requested_path( ltrim( $slug, '/' ) . '/staff-member-name' ) );
+	}
+
+	/**
+	 * The staff post type's rewrite rules, in order, as register_post_type() adds them.
+	 *
+	 * @since 3.0
+	 * @param string $slug    The post type's rewrite slug.
+	 * @param string $archive The archive slug.
+	 * @return array<string, string> Queries keyed by rule.
+	 */
+	private static function rewrite_rules( $slug, $archive ) {
+		global $wp_rewrite;
+
+		// A copy, so the rewrite tag is only added here. The rules are the same with or without
+		// pretty permalinks, except that without them WordPress writes $1 for $matches[1].
+		$rewrite          = clone $wp_rewrite;
+		$rewrite->matches = 'matches';
+		$rewrite->add_rewrite_tag( '%staff-member%', '([^/]+)', 'staff-member=' );
+
+		$rules = array( "$archive/?$" => 'index.php?post_type=staff-member' );
+		if ( $rewrite->feeds ) {
+			$feeds                              = '(' . trim( implode( '|', $rewrite->feeds ) ) . ')';
+			$rules[ "$archive/feed/$feeds/?$" ] = 'index.php?post_type=staff-member&feed=$matches[1]';
+			$rules[ "$archive/$feeds/?$" ]      = 'index.php?post_type=staff-member&feed=$matches[1]';
+		}
+		$rules[ "$archive/{$rewrite->pagination_base}/([0-9]{1,})/?$" ] = 'index.php?post_type=staff-member&paged=$matches[1]';
+
+		return array_merge( $rules, $rewrite->generate_rewrite_rules( "$slug/%staff-member%", EP_PERMALINK ) );
+	}
+
+	/**
+	 * The query vars (those with a value) from the first rule that matches a path, as in
+	 * WP::parse_request(): each rule is tried against the path as the browser sends it
+	 * (spaces, quotes, angle brackets, braces, backticks, control characters and non-ASCII
+	 * bytes percent-encoded), then url-decoded.
+	 *
+	 * @since 3.0
+	 * @param array<string, string> $rules Queries keyed by rule.
+	 * @param string                $path  The path, from requested_path().
+	 * @return array<string, string>|null Null if no rule matches.
+	 */
+	private static function matched_query( $rules, $path ) {
+		if ( '' === $path ) {
+			return null;
+		}
+
+		$sent = preg_replace_callback(
+			'/[\x00-\x20"<>`{}\x7f-\xff]/',
+			function ( $matches ) {
+				return rawurlencode( $matches[0] );
+			},
+			$path
+		);
+
+		foreach ( $rules as $rule => $query ) {
+			foreach ( array( $sent, urldecode( $sent ) ) as $request ) {
+				// A slug can make the pattern invalid; that counts as no match.
+				if ( 1 === @preg_match( "#^$rule#", $request, $matches ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+					parse_str( \WP_MatchesMapRegex::apply( preg_replace( '!^.+\?!', '', $query ), $matches ), $vars );
+					return array_filter(
+						$vars,
+						function ( $value ) {
+							return '' !== $value;
+						}
+					);
+				}
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * The path WordPress matches for a link to home_url( "/$path/" ): browsers drop tabs and
+	 * line breaks, read a backslash as '/' and resolve "." and ".." segments, and WordPress
+	 * ignores the slashes at the ends.
+	 *
+	 * @since 3.0
+	 * @param string $path The path in the link (without '#', '?' or '%').
+	 * @return string
+	 */
+	private static function requested_path( $path ) {
+		$path     = str_replace( array( "\t", "\n", "\r" ), '', $path );
+		$path     = str_replace( '\\', '/', '/' . $path . '/' );
+		$segments = array();
+
+		foreach ( explode( '/', $path ) as $segment ) {
+			if ( '..' === $segment ) {
+				array_pop( $segments );
+			} elseif ( '.' !== $segment ) {
+				$segments[] = $segment;
+			}
+		}
+
+		return trim( implode( '/', $segments ), '/' );
 	}
 
 	/**
