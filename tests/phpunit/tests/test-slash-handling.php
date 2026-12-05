@@ -422,6 +422,21 @@ class SSLP_Test_Slash_Handling extends SSLP_UnitTestCase {
 	}
 
 	/**
+	 * For users without unfiltered_html, 2.2.8 stored addslashes( wp_kses_post( stripslashes( $_POST ) ) ).
+	 * How kses rewrites quoted attributes depends on the WordPress version, so this is compared
+	 * with that formula on the running version rather than with a recording.
+	 */
+	public function test_a_template_saved_without_unfiltered_html_is_filtered_unslashed() {
+		$template = "[staff_loop]<div class=\"card\" data-team='a \"b\"' title=\"O'Neil \\ x\">It's [staff-name]</div><script>alert('x')</script>[/staff_loop]";
+
+		$this->post_slash_form( 'template', array( 'staff-listing-html' => $template ), true );
+
+		$this->assertSame( wp_slash( wp_kses_post( $template ) ), get_option( '_staff_listing_custom_html' ) );
+		$this->assertSame( wp_kses_post( $template ), get_option( Settings::OPTION )['template'] );
+		$this->assertStringNotContainsString( '<script>', get_option( Settings::OPTION )['template'] );
+	}
+
+	/**
 	 * Saving the pages again without changes keeps every value: nothing gains or loses a slash.
 	 * (The activator's defaults are stored unslashed; saved through a page they're stored
 	 * slashed, as 2.2.8 does, which reads the same.)
