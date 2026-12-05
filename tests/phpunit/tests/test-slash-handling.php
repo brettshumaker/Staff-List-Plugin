@@ -157,6 +157,28 @@ class SSLP_Test_Slash_Handling extends SSLP_UnitTestCase {
 	}
 
 	/**
+	 * Check that everything the settings affect matches what 2.2.8 showed (expected_output()).
+	 *
+	 * The fixtures were recorded on one WordPress version, and WordPress adds post type labels
+	 * over time (6.6 added template_name), so only the labels both versions have are compared.
+	 *
+	 * @param string $state State name.
+	 */
+	private function assert_output_matches_2_2_8( $state ) {
+		$expected = $this->expected_output( $state );
+		$actual   = $this->capture_output();
+
+		foreach ( array( 'name', 'singular_name', 'name_admin_bar' ) as $label ) {
+			$this->assertArrayHasKey( $label, $actual['labels'] );
+			$this->assertArrayHasKey( $label, $expected['labels'] );
+		}
+		$expected['labels'] = array_intersect_key( $expected['labels'], $actual['labels'] );
+		$actual['labels']   = array_intersect_key( $actual['labels'], $expected['labels'] );
+
+		$this->assertSame( $expected, $actual );
+	}
+
+	/**
 	 * Everything the settings affect, with the output switch (3.0's only addition to the Options
 	 * page) taken out.
 	 *
@@ -225,7 +247,7 @@ class SSLP_Test_Slash_Handling extends SSLP_UnitTestCase {
 	public function test_before_the_upgrade_the_output_matches_2_2_8( $state ) {
 		$this->use_2_2_8_state( $state );
 
-		$this->assertSame( $this->expected_output( $state ), $this->capture_output() );
+		$this->assert_output_matches_2_2_8( $state );
 		$this->assertFalse( get_option( Settings::OPTION ) );
 	}
 
@@ -239,7 +261,7 @@ class SSLP_Test_Slash_Handling extends SSLP_UnitTestCase {
 
 		$this->upgrade_to_3_0();
 
-		$this->assertSame( $this->expected_output( $state ), $this->capture_output() );
+		$this->assert_output_matches_2_2_8( $state );
 	}
 
 	/**
@@ -308,7 +330,7 @@ class SSLP_Test_Slash_Handling extends SSLP_UnitTestCase {
 
 		$this->assertSame( $settings, get_option( Settings::OPTION ) );
 		$this->assertSame( $stored, $this->stored_slash_values() );
-		$this->assertSame( $this->expected_output( $state ), $this->capture_output() );
+		$this->assert_output_matches_2_2_8( $state );
 	}
 
 	/**
@@ -358,7 +380,7 @@ class SSLP_Test_Slash_Handling extends SSLP_UnitTestCase {
 
 		$this->assertSame( $this->fixture( $state )['stored'], $this->stored_slash_values() );
 		$this->assertSame( $this->real_values( $state ), $this->stored_text_settings() );
-		$this->assertSame( $this->expected_output( $state ), $this->capture_output() );
+		$this->assert_output_matches_2_2_8( $state );
 	}
 
 	/**
@@ -484,7 +506,7 @@ class SSLP_Test_Slash_Handling extends SSLP_UnitTestCase {
 		$this->upgrade_to_3_0();
 
 		$this->assertSame( $this->real_values( 'saved-with-external-css' ), array_map( array( Settings::class, 'get' ), array_combine( Settings::TEXT_SETTINGS, Settings::TEXT_SETTINGS ) ) );
-		$this->assertSame( $this->expected_output( 'saved-with-external-css' ), $this->capture_output() );
+		$this->assert_output_matches_2_2_8( 'saved-with-external-css' );
 
 		( new Settings() )->sync_legacy_options();
 

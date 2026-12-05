@@ -46,6 +46,12 @@ trait SSLP_Slash_States {
 [staff_loop]<div class="card" data-team='a "b"'>[staff-name-formatted] <span>C:\Staff\new</span> <code>\\server\share</code> <q>It\'s \"quoted\"</q> [staff-position] [staff-email-link]</div>[/staff_loop]
 HTML;
 
+		// The template saved without unfiltered_html goes through wp_kses_post(). Its attribute values
+		// hold no quotes: newer WordPress versions rewrite quotes in attributes differently.
+		$kses_template = <<<'HTML'
+[staff_loop]<div class="card">[staff-name-formatted] <span>C:\Staff\new</span> <code>\\server\share</code> <q>It\'s \"quoted\"</q> [staff-position] [staff-email-link]</div>[/staff_loop]
+HTML;
+
 		$css = <<<'CSS'
 .staff-member-name:before { content: "\201C"; }
 .staff-member-name:after { content: '\'' "\\" "\""; }
@@ -108,7 +114,7 @@ CSS;
 				array( 'post', 'options', $other_options, false ),
 			),
 			'template-without-unfiltered-html' => array(
-				array( 'post', 'template', array( 'staff-listing-html' => $template ), true ),
+				array( 'post', 'template', array( 'staff-listing-html' => $kses_template ), true ),
 			),
 		);
 	}
