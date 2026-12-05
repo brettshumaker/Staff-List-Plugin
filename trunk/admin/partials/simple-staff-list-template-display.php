@@ -41,24 +41,24 @@ foreach ( $default_formatted_tags as $tag ) {
 if ( ! empty( $_POST ) && check_admin_referer( 'staff-member-template', 'staff-list-template' ) ) {
 	// The form only ever sends strings. Anything else (a hand-crafted array, or a missing
 	// field) leaves the saved template/CSS as it was.
+	// The values are unslashed here, once; Settings::save() stores them in both formats.
 	if ( isset( $_POST['staff-listing-html'] ) && is_string( $_POST['staff-listing-html'] ) ) {
-		$posted_html = $_POST['staff-listing-html'];
+		$posted_html = wp_unslash( $_POST['staff-listing-html'] );
 
 		// Users who can't post unfiltered HTML elsewhere can't save it into the template either.
-		// The option keeps storing the slashed value, so it reads back the same way as before.
 		if ( ! current_user_can( 'unfiltered_html' ) ) {
-			$posted_html = addslashes( wp_kses_post( stripslashes( $posted_html ) ) );
+			$posted_html = wp_kses_post( $posted_html );
 		}
 
-		update_option( '_staff_listing_custom_html', $posted_html );
+		SimpleStaffList\Settings::save( 'template', $posted_html );
 	}
 
 	if ( isset( $_POST['staff-listing-css'] ) && is_string( $_POST['staff-listing-css'] ) ) {
-		update_option( '_staff_listing_custom_css', $_POST['staff-listing-css'] );
+		SimpleStaffList\Settings::save( 'css', wp_unslash( $_POST['staff-listing-css'] ) );
 	}
 
-	$custom_html = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'template' ) );
-	$custom_css  = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'css' ) );
+	$custom_html = SimpleStaffList\Settings::get( 'template' );
+	$custom_css  = SimpleStaffList\Settings::get( 'css' );
 
 	if ( ! isset( $_POST['write-external-css'] ) ) {
 		update_option( '_staff_listing_write_external_css', 'no' );
@@ -72,7 +72,7 @@ if ( ! empty( $_POST ) && check_admin_referer( 'staff-member-template', 'staff-l
 		file_put_contents( $filename, $custom_css );
 	}
 } else {
-	$custom_html = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'template' ) );
+	$custom_html = SimpleStaffList\Settings::get( 'template' );
 
 	if ( 'yes' === $write_external_css ) {
 
@@ -83,18 +83,17 @@ if ( ! empty( $_POST ) && check_admin_referer( 'staff-member-template', 'staff-l
 			// wp_remote_get(), which always failed and wiped the saved CSS.
 			$custom_css = file_get_contents( $filename ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local theme file.
 			if ( false === $custom_css ) {
-				$custom_css = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'css' ) );
+				$custom_css = SimpleStaffList\Settings::get( 'css' );
 			}
-			// The option is stored slashed (like the $_POST value) and read with stripslashes_deep(),
-			// so slash the plain file contents to keep CSS backslashes such as content: "\201C".
-			update_option( '_staff_listing_custom_css', addslashes( $custom_css ) );
+			// The file holds the real CSS, so CSS backslashes such as content: "\201C" are kept.
+			SimpleStaffList\Settings::save( 'css', $custom_css );
 		} else {
 			$custom_css = stripslashes_deep( get_option( '_staff_listing_default_css' ) );
-			update_option( '_staff_listing_custom_css', addslashes( $custom_css ) );
+			SimpleStaffList\Settings::save( 'css', $custom_css );
 			file_put_contents( $filename, $custom_css );
 		}
 	} else {
-		$custom_css = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'css' ) );
+		$custom_css = SimpleStaffList\Settings::get( 'css' );
 	}
 }
 

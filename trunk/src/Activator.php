@@ -76,8 +76,8 @@ class Activator {
 		if ( file_exists( $filename ) && ( $use_external_css || ! $saved_css ) ) {
 			$file_css = file_get_contents( $filename ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local theme file.
 			if ( false !== $file_css ) {
-				// Stored slashed, the same way the Templates page saves it, because it's read with stripslashes_deep().
-				update_option( '_staff_listing_custom_css', addslashes( $file_css ) );
+				// The file holds the real CSS; save() stores it slashed, as the Templates page does.
+				Settings::save( 'css', $file_css );
 			}
 		} elseif ( ! $saved_css ) {
 			update_option( '_staff_listing_custom_css', get_option( '_staff_listing_default_css' ) );

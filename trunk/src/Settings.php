@@ -31,10 +31,12 @@ namespace SimpleStaffList;
  * Stored keys:
  *
  * - output:        'classic' (the 2.x output) or 'updated'. Missing or invalid means classic.
- * - slug, name_singular, name_plural: exactly as the old options store them (slashed).
- * - template, css: unslashed. The old options store them slashed and every read unslashes them.
+ * - slug, name_singular, name_plural, template, css: the real values, unslashed (see
+ *                  TEXT_SETTINGS).
  * - css_output:    'external', 'inline' or 'none', from the old option's 'yes', 'no' or
  *                  anything else (never saved, on sites from before 2.2.7).
+ *
+ * Use get() to read a setting and save() to change one.
  *
  * @since      3.0
  * @package    Simple_Staff_List
@@ -80,6 +82,23 @@ class Settings {
 		'css'           => '_staff_listing_custom_css',
 		'css_output'    => '_staff_listing_write_external_css',
 	);
+
+	/**
+	 * The text settings.
+	 *
+	 * Their old options are stored slashed, the way 2.x saved $_POST, and 2.x unslashed them
+	 * with stripslashes_deep() when reading. A setting's real value is what that read gives.
+	 * sslp_settings holds the real values. The old options keep the slashed format, so a site
+	 * rolled back to 2.2.x reads them correctly: written unslashed, 2.2.x would strip the
+	 * backslashes out of values such as the CSS `content: "\201C"`.
+	 *
+	 * Values the activator stores in the old options (the defaults, unslashed) have no
+	 * backslashes, so unslashing doesn't change them.
+	 *
+	 * @since 3.0
+	 * @var string[]
+	 */
+	const TEXT_SETTINGS = array( 'slug', 'name_singular', 'name_plural', 'template', 'css' );
 
 	/**
 	 * css_output values, keyed by the old option's value.
@@ -185,18 +204,68 @@ class Settings {
 			return false;
 		}
 
-		switch ( $key ) {
-			case 'template':
-			case 'css':
-				return wp_slash( $settings[ $key ] );
-
-			case 'css_output':
-				$old_value = array_search( $settings[ $key ], self::CSS_OUTPUT_VALUES, true );
-				return false === $old_value ? false : $old_value;
-
-			default:
-				return $settings[ $key ];
+		if ( in_array( $key, self::TEXT_SETTINGS, true ) ) {
+			return wp_slash( $settings[ $key ] );
 		}
+
+		if ( 'css_output' === $key ) {
+			$old_value = array_search( $settings[ $key ], self::CSS_OUTPUT_VALUES, true );
+			return false === $old_value ? false : $old_value;
+		}
+
+		return $settings[ $key ];
+	}
+
+	/**
+	 * A setting's real value, in its sslp_settings form.
+	 *
+	 * Converted from the old option when that exists, as the old option wins. This gives the same
+	 * value before and after the 3.0 upgrade has copied the settings into sslp_settings. Otherwise
+	 * it's read from sslp_settings, or false when the setting is saved nowhere.
+	 *
+	 * @since 3.0
+	 * @param string $key A key of LEGACY_OPTIONS.
+	 * @return mixed
+	 */
+	public static function get( $key ) {
+		if ( ! isset( self::LEGACY_OPTIONS[ $key ] ) ) {
+			return false;
+		}
+
+		$value = get_option( self::LEGACY_OPTIONS[ $key ] );
+		if ( false !== $value ) {
+			return self::from_legacy( $key, $value );
+		}
+
+		$settings = self::stored();
+
+		return isset( $settings[ $key ] ) ? $settings[ $key ] : false;
+	}
+
+	/**
+	 * Save a text setting's real (unslashed) value.
+	 *
+	 * Writes the old option, slashed as 2.x stores it; the added/updated_option mirror copies the
+	 * real value into sslp_settings.
+	 *
+	 * @since 3.0
+	 * @param string $key   A key of TEXT_SETTINGS.
+	 * @param string $value The real value. Anything else but an array is saved as a string, as
+	 *                      addslashes() did before 3.0 (false becomes '').
+	 * @return bool Whether the key is a text setting.
+	 */
+	public static function save( $key, $value ) {
+		if ( ! in_array( $key, self::TEXT_SETTINGS, true ) ) {
+			return false;
+		}
+
+		if ( ! is_array( $value ) ) {
+			$value = (string) $value;
+		}
+
+		update_option( self::LEGACY_OPTIONS[ $key ], wp_slash( $value ) );
+
+		return true;
 	}
 
 	/**
@@ -208,17 +277,15 @@ class Settings {
 	 * @return mixed
 	 */
 	public static function from_legacy( $key, $value ) {
-		switch ( $key ) {
-			case 'template':
-			case 'css':
-				return stripslashes_deep( $value );
-
-			case 'css_output':
-				return is_string( $value ) && isset( self::CSS_OUTPUT_VALUES[ $value ] ) ? self::CSS_OUTPUT_VALUES[ $value ] : 'none';
-
-			default:
-				return $value;
+		if ( in_array( $key, self::TEXT_SETTINGS, true ) ) {
+			return stripslashes_deep( $value );
 		}
+
+		if ( 'css_output' === $key ) {
+			return is_string( $value ) && isset( self::CSS_OUTPUT_VALUES[ $value ] ) ? self::CSS_OUTPUT_VALUES[ $value ] : 'none';
+		}
+
+		return $value;
 	}
 
 	/**

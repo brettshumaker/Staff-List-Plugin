@@ -134,8 +134,13 @@ class Upgrader {
 	/**
 	 * 3.0: Copy the settings into sslp_settings, and keep existing sites on the classic output.
 	 *
-	 * The old options are kept. A site updating from 2.x has no output mode stored, so it gets
-	 * classic; a mode already stored (a new install, or one chosen on the Options page) is kept.
+	 * The old options are kept, unchanged. sslp_settings gets each text setting's real value,
+	 * unslashed from the old option (Settings::from_legacy()). The values are always converted
+	 * from the old options, never from what sslp_settings already holds, so running the step
+	 * again gives the same result and never unslashes a value twice.
+	 *
+	 * A site updating from 2.x has no output mode stored, so it gets classic; a mode already
+	 * stored (a new install, or one chosen on the Options page) is kept.
 	 *
 	 * @since 3.0
 	 */

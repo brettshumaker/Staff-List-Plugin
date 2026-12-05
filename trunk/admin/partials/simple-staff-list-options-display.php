@@ -18,12 +18,15 @@ $default_name_plural   = get_option( '_staff_listing_default_name_plural' );
 
 // Check Nonce and then update options.
 if ( ! empty( $_POST ) && check_admin_referer( 'staff-member-options', 'staff-list-options' ) ) {
-	// sanitize_text_field() strips tags but keeps case and slashes, so saving an unchanged
-	// slug keeps the same URL. wp_unique_term_slug() was being passed a string where it
-	// expects a term object, which raises warnings on PHP 8; it returned the slug unchanged.
-	update_option( '_staff_listing_custom_slug', isset( $_POST['staff-listing-slug'] ) ? sanitize_text_field( $_POST['staff-listing-slug'] ) : '' );
-	update_option( '_staff_listing_custom_name_singular', isset( $_POST['staff-listing-name-singular'] ) ? sanitize_text_field( $_POST['staff-listing-name-singular'] ) : '' );
-	update_option( '_staff_listing_custom_name_plural', isset( $_POST['staff-listing-name-plural'] ) ? sanitize_text_field( $_POST['staff-listing-name-plural'] ) : '' );
+	// sanitize_text_field() strips tags but keeps case, so saving an unchanged slug keeps the
+	// same URL. wp_unique_term_slug() was being passed a string where it expects a term
+	// object, which raises warnings on PHP 8; it returned the slug unchanged.
+	// The values are unslashed here, once; Settings::save() stores them in both formats.
+	// 2.x sanitized the slashed value instead. Both read back the same, but for a rare input
+	// (a lone "<" plus a quote, which esc_html() encodes) the old option's bytes can differ.
+	SimpleStaffList\Settings::save( 'slug', isset( $_POST['staff-listing-slug'] ) ? sanitize_text_field( wp_unslash( $_POST['staff-listing-slug'] ) ) : '' );
+	SimpleStaffList\Settings::save( 'name_singular', isset( $_POST['staff-listing-name-singular'] ) ? sanitize_text_field( wp_unslash( $_POST['staff-listing-name-singular'] ) ) : '' );
+	SimpleStaffList\Settings::save( 'name_plural', isset( $_POST['staff-listing-name-plural'] ) ? sanitize_text_field( wp_unslash( $_POST['staff-listing-name-plural'] ) ) : '' );
 
 	// Only 'classic' or 'updated' is saved. A form without the field (or with any other
 	// value) keeps the current output.
@@ -31,9 +34,9 @@ if ( ! empty( $_POST ) && check_admin_referer( 'staff-member-options', 'staff-li
 		SimpleStaffList\Settings::set_output( wp_unslash( $_POST['staff-listing-output'] ) );
 	}
 
-	$custom_slug          = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'slug' ) );
-	$custom_name_singular = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'name_singular' ) );
-	$custom_name_plural   = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'name_plural' ) );
+	$custom_slug          = SimpleStaffList\Settings::get( 'slug' );
+	$custom_name_singular = SimpleStaffList\Settings::get( 'name_singular' );
+	$custom_name_plural   = SimpleStaffList\Settings::get( 'name_plural' );
 
 	// We've updated the options, send off an AJAX request to flush the rewrite rules.
 	// TODO# Should move these options to use the Settings API instead of our own custom thing - or maybe just make it all AJAX - no need for a page refresh.
@@ -51,9 +54,9 @@ if ( ! empty( $_POST ) && check_admin_referer( 'staff-member-options', 'staff-li
 <?php
 
 } else {
-	$custom_slug          = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'slug' ) );
-	$custom_name_singular = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'name_singular' ) );
-	$custom_name_plural   = stripslashes_deep( SimpleStaffList\Settings::legacy_value( 'name_plural' ) );
+	$custom_slug          = SimpleStaffList\Settings::get( 'slug' );
+	$custom_name_singular = SimpleStaffList\Settings::get( 'name_singular' );
+	$custom_name_plural   = SimpleStaffList\Settings::get( 'name_plural' );
 }
 
 // The output switch. The checkbox works without JavaScript; the toggle script shows WordPress's
