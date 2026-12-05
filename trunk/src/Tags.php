@@ -33,9 +33,9 @@ class Tags {
 	 * Every tag, keyed by the tag as it's written in templates.
 	 *
 	 * The order is the order the values are worked out in: the name and photo tags, then each
-	 * field's formatted tag and its single tag, in field order. Escaping can have side effects
-	 * (the bio's kses filter runs, antispambot() draws random numbers), so the order is kept
-	 * as 2.x worked them out.
+	 * field's formatted tag and its single tag, in field order. For the field tags that's the
+	 * order 2.x used, which matters because escaping them has side effects: the bio's kses
+	 * filter runs, and antispambot() draws random numbers.
 	 *
 	 * Each tag has:
 	 *
@@ -85,7 +85,9 @@ class Tags {
 				'value'  => self::member_value( 'photo_url' ),
 				'render' => function ( $value, $member ) {
 					// No URL means no img element. 2.x printed one with an empty src whenever there
-					// was a featured image, even one whose file is missing, so that stays.
+					// was a featured image, even one whose file is missing, so that stays. (If the
+					// image's URL itself is '', a filter returning '' can't be told apart from no
+					// change, so that img stays too.)
 					if ( '' === $value && ( ! $member['has_photo'] || '' !== $member['photo_url'] ) ) {
 						return '';
 					}

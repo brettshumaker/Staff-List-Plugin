@@ -252,10 +252,12 @@ class Shortcode {
 			 * The value is what the tag's output is built from: the post title as
 			 * get_the_title() returns it for the name tags, the last part of the permalink for
 			 * `staff-name-slug`, the featured image URL for `staff-photo-url` and `staff-photo`
-			 * ('' without a photo), and the saved field for the others ('' if it's empty). A plain tag and its formatted tag are
-			 * filtered separately, so to change both, handle both names. Changing one tag
-			 * doesn't change the others: the name in `staff-photo`'s alt text and
-			 * `staff-email-link`'s title is the post title.
+			 * ('' without a photo), and the saved field for the others ('' if it's empty).
+			 * Return '' for no value; null, false and other non-scalar values count as ''.
+			 *
+			 * A plain tag and its formatted tag are filtered separately, so to change both,
+			 * handle both names. Changing one tag doesn't change the others: the name in
+			 * `staff-photo`'s alt text and `staff-email-link`'s title is the post title.
 			 *
 			 * The index-based `sslp_replace_single_values_filter` and
 			 * `sslp_replace_formatted_values_filter` run afterwards, with the escaped results.
@@ -266,9 +268,14 @@ class Shortcode {
 			 * @param string      $tag     The tag name, without brackets, e.g. 'staff-position'.
 			 * @param int         $post_id The staff member's post ID.
 			 */
-			$value = apply_filters( 'sslp_staff_loop_tag_value', $value, trim( $tag, '[]' ), $member['post']->ID );
+			$filtered = apply_filters( 'sslp_staff_loop_tag_value', $value, trim( $tag, '[]' ), $member['post']->ID );
 
-			$values[ $tag ] = call_user_func( $definition['render'], $value, $member );
+			// Only a value a callback changed is normalized, so unfiltered values render as in 2.x.
+			if ( $filtered !== $value ) {
+				$filtered = is_scalar( $filtered ) ? (string) $filtered : '';
+			}
+
+			$values[ $tag ] = call_user_func( $definition['render'], $filtered, $member );
 		}
 
 		return $values;

@@ -355,6 +355,70 @@ class SSLP_Test_Shortcode_Internals extends SSLP_UnitTestCase {
 		$this->assertStringContainsString( '<img class="staff-member-photo" src="https://example.com/a%20b.jpg" alt = "No Meta">|https://example.com/a%20b.jpg/', $output );
 	}
 
+	/**
+	 * Values callbacks commonly return for "no value".
+	 *
+	 * @return array
+	 */
+	public function data_no_values() {
+		return array(
+			'false'  => array( false ),
+			'null'   => array( null ),
+			'array'  => array( array( 'x' ) ),
+			'object' => array( new stdClass() ),
+		);
+	}
+
+	/**
+	 * @dataProvider data_no_values
+	 *
+	 * @param mixed $no_value What the callback returns.
+	 */
+	public function test_tag_value_filter_treats_false_null_and_non_scalars_as_empty( $no_value ) {
+		update_option( '_staff_listing_write_external_css', 'yes' );
+		$returns  = '';
+		$callback = function () use ( &$returns ) {
+			return $returns;
+		};
+		add_filter( 'sslp_staff_loop_tag_value', $callback );
+		$expected = $this->render_shortcode( 'id="' . $this->staff['jane'] . '"' );
+
+		$returns = $no_value;
+		$output  = $this->render_shortcode( 'id="' . $this->staff['jane'] . '"' );
+
+		$this->assertSame( $expected, $output );
+		$this->assertStringNotContainsString( '<img', $output );
+		$this->assertStringNotContainsString( '<h4', $output );
+		$this->assertStringNotContainsString( 'mailto:', $output );
+		$this->assertStringNotContainsString( 'twitter.com', $output );
+	}
+
+	public function test_tag_value_filter_can_remove_the_photo_of_a_missing_image() {
+		$this->set_template( '[staff_loop][staff-photo]|[/staff_loop]' );
+		update_option( '_staff_listing_write_external_css', 'yes' );
+		// A featured image that points to a post that isn't an image, so its URL is null.
+		update_post_meta( $this->staff['empty'], '_thumbnail_id', self::factory()->post->create() );
+		$level = error_reporting( error_reporting() & ~E_WARNING & ~E_NOTICE & ~E_DEPRECATED );
+
+		try {
+			// Unfiltered, it still gets the img, as in 2.x.
+			$this->assertStringContainsString( '<img class="staff-member-photo" src="" alt = "No Meta">|', $this->render_shortcode( 'id="' . $this->staff['empty'] . '"' ) );
+
+			add_filter(
+				'sslp_staff_loop_tag_value',
+				function ( $value, $tag ) {
+					return 'staff-photo' === $tag ? '' : $value;
+				},
+				10,
+				2
+			);
+
+			$this->assertStringContainsString( '<div class="staff-member even  last">|</div>', $this->render_shortcode( 'id="' . $this->staff['empty'] . '"' ) );
+		} finally {
+			error_reporting( $level );
+		}
+	}
+
 	public function test_old_filters_get_the_escaped_tag_value_filter_results() {
 		add_filter(
 			'sslp_staff_loop_tag_value',
